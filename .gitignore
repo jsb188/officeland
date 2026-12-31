@@ -1,0 +1,9 @@
+# Local demos, screenshots, design studies and release archives
+/preview/
+*.[zZ][iI][pP]
+
+# macOS metadata and local build dependencies
+.DS_Store
+node_modules/
+__pycache__/
+*.py[cod]

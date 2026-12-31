@@ -1,0 +1,363 @@
+// Wildlings · the paths are in the coordinate system of the approved
+// character study. Each design has a pivot at the base of its mask.
+const ink='#193348',ivory='#fff4cf'
+// Broken second contours, translucent pigment and short grass-like nib marks
+// share the shoreline's blue ink. Keep them attached to the moving head.
+const nib='#19344799',shade='#19395642',glint='#ffffd48c',light='#fff7b943'
+const paths=new Map()
+function path(d){
+  if(!paths.has(d))paths.set(d,new Path2D(d))
+  return paths.get(d)
+}
+
+// A pair of reusable dry-brush passes. The flecks live in local artwork
+// coordinates so they move with the drawing and never sparkle between frames.
+function flecks(seed){
+  const pick=n=>Math.floor(n*((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
+  let d=''
+  for(let i=0;i<105;i++){
+    const x=pick(326)-163,y=pick(310)-155
+    const r=i<40?6+pick(18):2+pick(6)
+    d+='M'+x+' '+y+'l'+r+' '+(-r*.8)+' '+r*.7+' 0 -3 2 6 1 '+(-r*.85)+' '+r*.55+' -6 0 -3 3Z'
+  }
+  return new Path2D(d)
+}
+let dry,washout
+function brush(c,team,index,{blink=0,gaze=0,away=false}){
+  const warm=team==='claude'
+  const alt=index%10>=5
+  // Guests keep their team's hue, but have a slightly different dye lot.
+  const tier=Math.floor(index/10)
+  const accent=(warm?['#ffda66','#ffad94','#fff1a6','#ffc46e']:
+    ['#e6ff86','#91ffe1','#e3caff','#ffef91'])[tier%4]
+  function wash(y1,y2,top,bottom){
+    const g=c.createLinearGradient(0,y1,0,y2)
+    g.addColorStop(0,top)
+    g.addColorStop(1,bottom)
+    if(tier)g.addColorStop(.18+(tier*29%60)/100,top)
+    return g
+  }
+  function pigment(shape){
+    const [,x,y,h]=designs[team][index%5]
+    c.save()
+    if(shape)c.clip(shape)
+    else c.clip()
+    c.translate(x,y-h*.54)
+    c.rotate(index*.076)
+    c.fillStyle='#193c5217'
+    c.fill(dry??=flecks(142))
+    c.fillStyle='#fff8cb23'
+    c.fill(washout??=flecks(311))
+    c.restore()
+  }
+  function paint(shape,fill,edge,width){
+    if(fill){c.fillStyle=fill;c.fill(shape)}
+    if(edge&&fill&&width>=5){
+      pigment(shape)
+      c.save()
+      c.translate(-3,2)
+      c.strokeStyle=nib
+      c.lineWidth=2
+      c.stroke(shape)
+      c.restore()
+    }
+    if(edge){c.strokeStyle=edge;c.lineWidth=width>=5?width*.84:width;c.stroke(shape)}
+  }
+  const p=(d,fill,edge,width=6.2)=>paint(path(d),fill,edge,width)
+  const pen=(d,color=nib,width=2.5)=>p(d,null,color,width)
+  function oval(x,y,rx,ry,fill,edge,width=6.2,angle=0){
+    c.beginPath()
+    c.ellipse(x,y,rx,ry,angle,0,2*Math.PI)
+    if(fill){c.fillStyle=fill;c.fill()}
+    if(edge){c.strokeStyle=edge;c.lineWidth=width>=5?width*.88:width;c.stroke()}
+    if(rx>48&&width>=5)pigment()
+  }
+  const dot=(x,y,r,fill,edge,width)=>oval(x,y,r,r,fill,edge,width)
+  const mask=warm?'#402d38':'#1d3446'
+  function eyes(x,y,gap,angle=0,size=1){
+    if(away)return
+    c.save()
+    c.translate(x+5,y-2+gaze*6)
+    c.rotate(angle)
+    for(const side of [-1,1]){
+      c.save()
+      c.translate(side*gap*.94,0)
+      c.scale(side*size,size)
+      if(blink>.84){
+        p('M-11 0Q0 6 11 0',null,ivory,6)
+      }else{
+        // A level upper lid keeps the gaze composed, even at map scale.
+        c.scale(1,1-blink)
+        p('M-11 -7Q-11 -11 -7 -12Q0 -14 7 -12Q11 -11 11 -7C12 3 9 15 0 15C-9 15 -12 3 -11 -7Z',ivory)
+      }
+      c.restore()
+    }
+    c.restore()
+  }
+  function face(x,y,w,h,gap,angle=0,size=1){
+    if(away)return
+    oval(x,y+4,w+4,h+4,'#ffffcd41',null,0,angle)
+    oval(x,y,w,h,wash(y-h,y+h,mask,warm?'#604044':'#2c4e59'),ink,3,angle)
+    eyes(x,y,gap,angle,size)
+  }
+  return {warm,alt,away,mask,accent,tier,wash,p,pen,oval,dot,eyes,face}
+}
+
+// Both sprouts share their leaf stems, veins and dewdrops.
+function sprout(brush){
+  const {warm,alt,accent,tier,wash,p,pen,dot}=brush
+  const vein=warm?(alt?'#fff2a6':'#ffda73'):(alt?'#f5ec99':'#c4f197')
+  const blade=warm
+    ?(alt?['#ffd967','#e88a2f']:['#ff9951','#cf4236'])
+    :(alt?['#b3d861','#4d9c57']:['#80d391','#229975'])
+  p('M132 130Q143 97 105 67L115 62L141 83Q157 56 172 56L179 63Q143 81 148 127Z',
+    warm?'#d0803c':'#87b653',ink,5)
+  if(alt){
+    p('M137 77C109 59 111 20 134 6Q146 -1 155 22Q167 54 137 77Z',
+      warm?wash(7,74,'#ffb65a','#d45b32'):wash(7,74,'#dcdf73','#88b657'),ink)
+    pen('M138 73Q132 48 140 16',vein,4)
+  }
+  p('M122 82C84 103 24 87 15 31Q11 15 23 12C70 2 122 28 122 82Z',
+    wash(12,93,...blade),ink)
+  p('M18 29Q37 62 61 66L54 58L79 68L75 60L117 81Q45 104 18 29Z',shade)
+  p('M25 16Q90 9 110 53L90 37L94 44L73 32L70 38L45 22Z',light)
+  pen('M119 80Q76 40 28 23M65 40L50 42M84 51L81 32M92 58L61 63',vein,4)
+  pen('M20 43Q30 73 63 83M53 41L66 43L103 70M96 37L103 51')
+  p('M155 74C157 20 222 -5 261 9Q270 13 263 33C247 85 198 94 155 74Z',
+    wash(6,81,...blade),ink)
+  p('M159 72L198 60L192 67L226 53L223 61L254 38Q232 97 159 72Z',shade)
+  p('M166 48Q193 5 249 11L224 19L230 23L197 28L204 32Z',light)
+  pen('M158 73Q198 36 253 17M183 52L192 30M197 43Q210 48 229 44M224 28L233 30',vein,4)
+  pen('M157 59Q167 20 209 10M179 61L211 38M214 70L232 61M224 68L236 61')
+  pen('M29 18Q54 13 78 25M194 24L212 16M219 15L226 14',glint,5)
+  if(warm)triangleSeed(brush)
+  else roundSeed(brush)
+  const x=alt?217:67,y=alt?58:50
+  dot(x,y,13,warm?'#a84732':'#18766d')
+  dot(x,y-3,11,warm?'#ffd998':'#99e8ca','#f4ffdc',2)
+  dot(x-3,y-7,4,'#ffffef')
+  if(alt||tier)dot(x+18,y-11,5,accent,ink,2)
+}
+
+function roundSeed({alt,wash,p,pen,face}){
+  p('M135 109Q176 92 212 130C253 175 223 249 151 259Q89 263 60 214C29 154 88 88 135 109Z',
+    wash(104,260,...(alt?['#8fca74','#39855d']:['#54c8aa','#13766e'])),ink)
+  p('M61 158Q77 112 121 110L105 121L116 122L88 142L90 131Z',light)
+  p('M59 202L79 217L79 210L98 221L180 213L209 175L209 186L224 155C241 224 180 266 125 255Q78 248 59 202Z',shade)
+  pen('M132 110L117 129L111 125L99 140M143 110Q160 117 173 134M135 127L132 137M52 174L55 153L68 135M72 194L84 178L71 183M211 163L219 179M210 223L200 236L179 247')
+  pen('M63 164Q72 132 97 121M105 118L113 116',glint,5)
+  face(144,193,62,52,28,-.055,1.05)
+}
+
+// Round each corner of the seed and its inset mask. The eyes sit in
+// the wider lower half so they stay clear of the sloping sides.
+function triangleSeed({alt,away,mask,wash,p,pen,eyes}){
+  p('M111 113C126 91 151 90 168 113L231 202C250 233 231 256 201 258Q140 262 78 258C46 256 31 230 49 201Z',
+    alt?wash(100,260,'#ffc860','#d97431'):wash(100,260,'#ff9554','#c64035'),ink)
+  p('M54 202L114 116Q130 95 149 103L139 113L137 109L106 150L109 137L86 176L86 165Z',light)
+  p('M49 224Q61 246 99 239L92 233L174 235L201 203L205 213L211 185L230 206Q249 250 202 255Q139 261 80 255Q52 253 49 224Z',shade)
+  pen('M43 217L50 196L69 171M116 111L130 98L148 99M139 104L128 120M142 107L155 122M102 146L94 159L101 154M184 151L200 170M205 182L216 195M65 212L58 223M68 220L63 227M219 236L211 243M185 256L209 254L225 247')
+  pen('M64 194L97 146M103 138L109 130M119 117Q126 108 133 107',glint,5)
+  if(away)return
+  p('M120 148Q143 116 168 148L210 211Q229 245 188 247L99 247Q58 245 78 211Z','#ffdf9166')
+  p('M124 145C135 128 152 128 164 145L206 208C218 227 208 241 186 241L101 241C80 241 70 226 82 208Z',
+    wash(132,241,mask,'#604044'),ink,3)
+  eyes(140,205,27,0,1.04)
+}
+
+function forgetMeNot({alt,accent,tier,wash,p,pen,oval,face}){
+  const petal=alt?['#b198df','#7167a7']:['#6fbfea','#4082b8']
+  const side=alt?'#cbb3e9':'#89b8df'
+  p('M450 302C389 284 411 178 490 202C479 126 605 114 602 202C677 174 703 285 630 298C687 352 597 411 540 344C490 418 393 367 450 302Z',
+    wash(140,378,...petal),ink)
+  p('M457 299C395 285 413 187 477 202Q514 207 525 248L487 296Q469 296 457 299ZM601 206C677 175 699 297 621 296Q607 290 590 292L565 252Q576 215 601 206Z',side)
+  p('M489 201Q517 215 525 248M448 303Q468 296 486 297M602 202Q577 214 566 252M631 298Q610 287 591 290M540 340L540 349',
+    null,alt?'#564773':'#335b83',4)
+  p('M432 273Q446 291 479 273L471 267L511 268L494 247Q511 256 530 244L547 210L560 226L565 211L580 220L601 179Q608 235 574 261L624 237L615 250L637 247L631 258L667 245Q673 275 629 296L588 309Q636 367 643 321Q657 371 599 372L565 361L540 341Q477 404 440 343Q480 377 500 332L476 337L499 298L466 308L485 291Z',shade)
+  pen('M423 269Q407 218 452 205L466 203M501 174Q522 132 562 146L578 157M614 207L625 204Q661 197 670 234M439 323L447 311M547 346L568 363')
+  pen('M494 255Q452 214 438 233M506 311L470 331M510 317L499 342M532 237L527 203M541 235L557 185M587 264L634 230M585 285L619 278M578 323L602 349M594 317L610 325',nib,2.2)
+  pen('M433 237Q443 214 467 214M505 185Q515 154 540 156M550 155L556 156M614 213Q636 204 652 219M447 322L452 315',glint,6)
+  if(alt||tier){
+    for(const [x,y] of [[543,194],[467,259],[484,335],[597,335],[618,245]]){
+      oval(x,y,15,10,alt?'#ffe49b':accent,null,0,Math.atan2(y-294,x-539))
+    }
+  }
+  face(540,295,56,53,25,-.23,1.02)
+}
+
+function poppy({alt,tier,accent,wash,p,pen,oval,face}){
+  const orange=alt?'#f4b7ab':'#f7b647'
+  const red=alt?'#dd647b':'#df503c'
+  p('M449 746C360 686 405 641 486 654C490 626 522 570 543 570C568 570 597 625 599 651C666 638 717 678 624 746C686 832 632 858 535 799C413 864 395 793 449 746Z',red,ink)
+  p('M457 746C369 696 403 648 486 658Q493 676 518 696L483 738Q470 734 457 746ZM597 654C686 639 704 700 618 746Q608 738 592 738L562 694Q592 670 597 654Z',
+    wash(650,740,orange,alt?'#e17c80':'#df792a'))
+  p('M413 706Q456 738 484 715L470 700L506 717L486 668L537 693L597 660L577 709L607 699L595 715Q656 706 669 675Q684 699 622 745L584 750L625 777L591 770L614 804Q637 808 640 783Q659 867 534 797C481 833 427 839 435 795Q462 831 496 770L462 782L482 750L450 746Z',shade)
+  face(537,740,58,53,28,.06,1.07)
+  p('M489 657Q488 632 522 585Q542 560 565 588Q593 622 595 653C547 724 534 719 489 657Z',red)
+  p('M490 653L505 620L532 580L545 575L530 606L533 601L527 630L517 624Z',light)
+  p('M492 656L521 670L519 650L542 679L563 627L562 655L584 631L593 652Q555 725 528 697Z',shade)
+  pen('M405 688Q417 635 487 656L501 628M505 618Q528 571 548 574M487 657L511 688M517 681Q542 722 571 680M586 673Q601 646 638 656M454 741L486 732M581 769L610 789M475 804L499 781M535 794L574 817M638 704L609 718M544 675L541 626M515 636L527 660')
+  pen('M421 680L438 667L462 664M513 615L530 590L539 586M435 783L447 762M611 664L630 662',glint,5.5)
+  if(alt||tier){
+    const shade=alt?'#ffd4bb':accent
+    p('M543 607Q551 597 554 620L543 675Q522 633 543 607ZM433 681Q443 665 485 706Q448 705 433 681ZM638 685Q643 670 650 685Q647 704 585 711Z',shade)
+    oval(463,792,9,13,shade,null,0,.64)
+    oval(606,794,9,13,shade,null,0,-.64)
+  }
+}
+
+function frost({alt,tier,accent,wash,p,pen,oval,face}){
+  const rim=alt?'#314570':'#1f4159'
+  const light=alt?'#bfd9f1':'#caeced'
+  const mid=alt?'#719fd2':'#82c7dd'
+  const dark=alt?'#4d709d':'#5193b1'
+  oval(819,285,113,97,'#c2e6ed',rim,6,-.05)
+  oval(819,284,98,85,wash(211,355,light,mid))
+  p('M725 327L752 293L750 349L773 362L780 271L838 324L901 235L896 291L918 275Q920 350 846 364L761 343Z',mid)
+  p('M725 327L750 294L752 338L781 361L762 343L752 316L744 306ZM780 269L812 307L785 319ZM898 316L913 295L904 326L878 347Z',dark)
+  p('M837 246L833 259L823 270L822 257ZM859 248L874 245L862 263ZM897 239L890 273L859 292Z','#f3ffff')
+  oval(761,255,40,17,'#f9ffff',null,0,-.74)
+  p('M716 299L750 333L746 317L811 350L865 314L898 316L895 296L918 301L927 255L930 299L901 345L853 376L782 372L742 350Z',shade)
+  pen('M733 223Q693 268 713 316L734 344L754 356M744 300L756 289L764 324L762 310M779 302L779 270L798 292M834 319L875 268L893 259M855 369L886 359L916 326L925 302M819 251L827 245L836 246')
+  function bubble(x,y,r){
+    oval(x,y,r,r*.92,'#d4f5ff',rim,5)
+    oval(x,y+1,r*.84,r*.7,mid)
+    oval(x-r*.33,y-r*.3,r*.385,r*.22,'#ffffff',null,0,-.66)
+  }
+  bubble(762,199,27)
+  bubble(827,177,46)
+  bubble(885,205,26)
+  pen('M742 208L753 218Q770 226 785 211M788 188L799 202L812 210L835 211L859 199M873 227L887 225L901 213M907 264L902 278M915 259L909 282')
+  pen('M787 158L806 138L821 134M735 250L747 239M736 266L738 263M852 266L863 252',glint,4)
+  if(alt||tier)p('M856 207Q856 239 885 241Q856 243 852 273Q850 242 824 239Q852 237 856 207Z',alt?'#ffffff':accent)
+  face(823,330,57,47,27,.04,.98)
+}
+
+function crystal({alt,tier,accent,wash,p,pen,eyes,mask,away}){
+  const rim=alt?'#5b465d':'#354e5c'
+  const base=alt?'#f9c392':'#f8d5a2'
+  const glow=alt?'#e7895b':'#e2a36e'
+  const frost=alt?'#b3a5c1':'#93b8c9'
+  p('M691 728L739 631Q750 609 769 640L806 573Q819 551 836 575L874 647Q897 615 911 643Q934 687 946 723Q951 735 934 747L849 797L778 790L698 752Q683 745 691 728Z',
+    wash(563,765,'#fcfbe6',base),rim,6.5)
+  p('M772 642L820 614L865 638L871 650L820 693L803 706Z',glow)
+  p('M820 614L865 638L828 572Q823 566 820 568Z',base)
+  p('M772 642L799 591Q816 558 821 569L820 614ZM820 614L865 638L820 693Z','#fffefaac')
+  p('M694 738L747 632Q751 625 756 636L746 684L712 702ZM839 699L889 642Q896 630 900 640L893 674L840 697Z','#fffcfa')
+  p('M712 702L746 684L754 632L802 705L776 697L734 743ZM839 699L895 674L900 640L938 724L910 707L873 726L895 674L852 717Z',
+    wash(635,758,frost,base))
+  p('M746 684L754 632L800 704ZM895 674L934 714L874 726Z',frost)
+  p('M768 641Q794 682 803 705M876 645Q835 685 837 696L842 710',null,rim,3)
+  p('M691 741L730 721L733 740L781 703L806 710L839 690L852 712L894 678L879 725L912 703L943 728L934 744L867 780L763 784Z',shade)
+  pen('M688 718L711 686L742 629M751 642L746 684L713 706L754 688L781 702M773 632L795 585L816 563L837 583M820 571L819 611L781 639M817 616L856 635L867 652M888 645L873 669M897 647L892 675L909 698M939 712L938 733L903 755M730 743L744 731M763 714L771 709M866 658L861 666')
+  pen('M761 662L769 682M831 639L822 663M908 695L916 709M752 711L759 704',glint,5)
+  if(alt||tier)p('M814 606Q810 640 790 642Q812 643 814 664Q817 643 839 642Q816 641 814 606Z',alt?'#ffffff':accent)
+  if(!away){
+    p('M753 749Q781 720 828 703Q838 700 845 708Q884 755 881 763C857 837 754 810 752 757Q751 752 753 749Z',mask,'#241529',2)
+    eyes(817,762,29,.04,1.07)
+  }
+}
+
+function cub({alt,tier,accent,wash,p,pen,dot,oval,face}){
+  const fur=alt?'#869acc':'#60afad'
+  const pale=alt?'#e0b5a8':'#c8d9ba'
+  for(const [x,y] of [[1030,220],[1164,220]]){
+    dot(x,y,35,fur,ink)
+    oval(x+4,y+5,30,28,shade)
+    dot(x-2,y+3,21,nib)
+    dot(x-1,y+6,19,pale)
+  }
+  pen('M1001 215Q1004 195 1026 191M1143 201Q1155 187 1171 192',glint,5)
+  pen('M1003 246Q989 227 995 209M1012 210Q1022 195 1039 204M1149 207Q1164 195 1179 210M1195 201Q1207 219 1194 240')
+  p('M997 284Q1007 230 1071 217L1067 207L1084 214L1098 203L1097 211Q1174 211 1193 274L1190 292L1200 310L1191 308L1192 320Q1176 378 1096 379Q1027 377 1004 332L997 313L990 316L997 297Z',
+    wash(213,380,fur,alt?'#506593':'#28747d'),ink)
+  p('M1004 287Q1015 240 1073 221L1071 228L1092 219L1087 229L1102 223L1114 232L1081 233L1064 250L1062 244L1037 260L1035 254Z',light)
+  p('M1005 326L1027 339L1024 330L1069 341L1149 303L1168 284L1170 290L1178 267L1186 264L1194 303L1186 301L1187 320Q1173 378 1097 377Q1039 381 1005 326Z',shade)
+  pen('M997 267L1018 242L1034 231M1015 292L1029 278L1024 290L1038 281M1112 246L1119 238L1122 245L1128 244M1150 271L1166 281L1164 273L1175 282M1161 327L1175 315M1159 337L1171 328M1013 321L1021 316M1109 373Q1151 367 1166 351')
+  pen('M1016 258L1033 242M1042 238L1048 234M1071 234L1079 232',glint,4)
+  if(alt||tier){
+    const color=alt?'#fee17c':accent
+    p('M1072 241Q1095 207 1121 229Q1109 228 1104 236Q1082 230 1072 241Z',pale)
+    for(let i=0;i<5;i++)dot(1023+12*Math.sin(i*1.2566),225+12*Math.cos(i*1.2566),9,color,ink,2)
+    dot(1023,225,7,'#f29547')
+  }
+  face(1101,310,59,49,28,.17,1.03)
+}
+
+function cinnamon({alt,tier,accent,wash,p,pen,dot,face}){
+  const coat=alt?'#e4a247':'#d87845'
+  const pale=alt?'#f6e7ac':'#edbd81'
+  p('M1005 701C967 700 983 608 1019 601Q1042 595 1076 626Q1089 637 1084 652ZM1116 649C1110 636 1165 589 1198 602C1229 614 1222 725 1189 713Z',coat,ink)
+  p('M1025 686C1003 688 1001 619 1033 625Q1050 629 1072 650ZM1133 652C1153 621 1200 606 1196 657Q1194 690 1173 693Z',pale)
+  p('M990 675L1019 682L1048 656L1054 665L1027 696L1003 699ZM1153 679L1191 665L1190 676L1207 665L1214 689L1195 712L1161 703Z',shade)
+  pen('M990 666Q987 617 1022 605L1043 610M1010 663Q1009 607 1049 634M1135 641L1167 615L1176 616M1163 643Q1182 615 1197 646M1217 642Q1223 682 1201 710')
+  p('M983 772Q969 756 987 726L980 726L1001 709L1002 702Q1041 658 1074 647L1076 637L1088 641L1100 632L1103 639Q1132 636 1193 728L1208 743L1202 744L1209 765L1202 761Q1208 778 1180 788C1146 807 1034 810 983 772Z',
+    wash(640,795,coat,alt?'#b56c32':'#ad5031'),ink)
+  p('M986 747Q1016 680 1089 647L1084 653L1107 649L1064 679L1068 669L1030 710L1021 707Z',light)
+  p('M983 763L1016 771L1008 764L1057 769L1147 741L1155 711L1168 724L1168 703L1199 743L1194 741L1203 775Q1163 807 1066 797L1018 786Z',shade)
+  pen('M996 732L1011 707L1034 686M1020 750L1009 747L1027 738L1020 736L1031 726M1118 663L1128 670M1162 731L1173 742L1168 741L1177 751M1011 769L1025 775M1149 792L1182 781L1196 764')
+  pen('M997 637L1011 618L1025 614M1020 700L1049 671M1058 667L1065 661M1155 624L1175 612',glint,4.2)
+  if(alt||tier){
+    p('M1021 704Q1112 715 1178 698Q1170 687 1157 676Q1105 689 1042 683Z',alt?'#7f3831':accent)
+    dot(1161,694,12,pale,ink,3)
+  }
+  face(1096,749,60,47,30,.1,1.05)
+}
+
+function orchard({alt,tier,accent,wash,p,pen,dot,face}){
+  const canopy=alt?'#327e70':'#3b844f'
+  const spring=alt?'#77c69b':'#9ec755'
+  p('M1273 317C1226 287 1250 216 1308 204C1316 121 1448 110 1458 194C1511 194 1534 254 1504 287C1538 336 1495 394 1438 376Q1413 403 1377 389Q1341 403 1321 371Q1261 382 1273 317Z',
+    wash(139,385,spring,canopy),ink)
+  p('M1270 310C1237 274 1260 217 1308 208Q1352 199 1374 240Q1362 208 1311 202C1321 131 1444 111 1455 195Q1347 221 1386 289Q1306 334 1270 310Z',spring)
+  p('M1308 203Q1356 195 1375 241Q1358 203 1308 207ZM1458 197Q1378 211 1372 267Q1373 212 1458 197ZM1504 292Q1460 250 1412 268Q1467 243 1504 285Z','#277a49')
+  p('M1265 290L1281 308L1278 293L1295 308L1305 290L1307 304L1348 274L1401 309L1435 278L1438 302L1454 291L1463 309L1488 283L1482 303L1508 289L1501 329L1463 364L1396 388L1327 370L1283 352Z',shade)
+  pen('M1262 279L1269 251L1279 255L1289 239L1292 241M1317 198L1324 176L1329 183L1339 170M1356 184L1375 155L1392 184L1374 205L1356 184L1383 172L1384 191L1367 188L1376 179M1404 161L1414 167L1415 161L1432 178M1370 269L1385 251L1390 259L1404 242M1305 338L1290 329L1296 330L1288 320M1452 211L1468 221L1468 215L1484 230M1431 342L1448 338L1444 344L1461 340M1483 333L1499 314L1493 318L1501 300')
+  pen('M1284 222L1301 219L1299 224M1323 186L1332 168L1343 166L1341 173M1445 253L1457 245L1462 246',glint,5)
+  for(const [x,y,r] of [[1328,245,22],[1424,202,20],[1468,278,22]]){
+    dot(x+4,y+7,r+1,shade)
+    dot(x,y,r,tier?accent:alt?'#ebc056':'#da6347',ink,4)
+    dot(x-6,y-8,5,'#fff1a9')
+  }
+  if(alt)dot(1365,190,13,'#ffdb56','#67451d',4)
+  face(1384,325,55,47,26,-.18,1.02)
+}
+
+function fir({alt,accent,tier,wash,p,pen,dot,eyes,mask,away}){
+  p('M1293 744C1267 744 1257 731 1269 713L1319 665C1302 660 1302 648 1316 634L1367 579Q1386 558 1405 581L1451 636C1462 649 1459 663 1442 666L1486 707C1508 731 1494 745 1470 745C1541 804 1504 833 1442 821Q1416 847 1383 823Q1341 844 1318 819C1231 838 1228 797 1293 744Z',
+    wash(715,834,alt?'#dd7652':'#e69a39',alt?'#903853':'#af4630'),ink)
+  if(!away){
+    p('M1315 728Q1379 662 1439 728C1451 768 1401 802 1378 802C1354 802 1308 773 1315 728Z',mask,'#22152e',2)
+    eyes(1374,754,28,.07,1)
+  }
+  p('M1272 715L1326 663L1378 621L1441 670L1485 711C1510 744 1474 751 1434 735L1381 703L1324 737C1288 750 1252 744 1272 715Z',alt?'#d55957':'#de7130')
+  p('M1317 638L1369 580Q1386 564 1401 580L1448 637Q1472 681 1411 655Q1383 693 1353 655Q1287 681 1317 638Z',
+    alt?'#f7bf60':'#f3ae3f')
+  p('M1326 666L1351 650L1347 661L1373 655L1381 663L1408 632L1403 645L1417 639L1416 648L1440 641L1443 658L1414 658L1383 684L1343 663L1328 673L1330 664ZM1272 731L1290 734L1296 723L1301 728L1330 711L1320 729L1356 711L1336 737L1313 738L1289 763L1292 747L1300 743L1273 743ZM1444 734L1438 717L1458 728L1458 719L1488 729L1469 744L1494 790L1470 776L1471 789L1441 768L1448 795L1437 789L1432 811L1399 818L1420 827L1493 811L1501 781L1472 744Z',shade)
+  pen('M1317 634L1335 620L1333 631L1358 603M1356 646L1376 615L1375 625L1393 607L1407 630M1320 660L1351 657Q1376 682 1413 653L1435 661M1282 722L1311 690L1307 704L1325 697M1348 687L1340 706M1427 681L1442 697L1441 689L1464 714M1304 743L1337 727L1360 714M1449 742L1479 744M1275 795L1296 771L1292 790L1302 783M1340 816L1352 821L1357 816L1379 820M1471 807L1496 796')
+  pen('M1334 626L1364 595M1376 586L1384 582M1272 733L1297 700M1329 681L1340 672M1277 775L1283 767',glint,5)
+  if(alt||tier){
+    const berries=alt?'#fff2a3':accent
+    dot(1343,688,11,berries,ink,3)
+    dot(1418,682,9,berries,ink,3)
+    dot(1465,717,11,berries,ink,3)
+  }
+}
+
+const designs={
+  codex:[[sprout,140,260,260],[forgetMeNot,541,382,242],[frost,819,378,243],
+    [cub,1106,378,216],[orchard,1383,395,257]],
+  claude:[[sprout,140,260,276],[poppy,538,831,261],[crystal,819,809,246],
+    [cinnamon,1092,801,202],[fir,1379,833,264]],
+}
+
+export const headHeight=117
+export function drawHead(c,team,index,options={}){
+  const [draw,x,y,height]=designs[team][index%5]
+  c.save()
+  c.lineCap=c.lineJoin='round'
+  c.scale(headHeight/height,headHeight/height)
+  c.translate(-x,-y)
+  draw(brush(c,team,index,options))
+  c.restore()
+}

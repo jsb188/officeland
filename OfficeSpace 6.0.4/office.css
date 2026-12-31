@@ -1,0 +1,138 @@
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+html,body {overscroll-behavior:none}
+body {
+  margin:0;
+  background:#34433b;
+  font:13px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;
+  overflow:hidden;
+}
+canvas {display:block;image-rendering:auto}
+/* The scene supplies these colors before the first frame and on changes in light. */
+main {
+  position:fixed;inset:0;overflow:hidden;
+  color-scheme:var(--scheme,light);
+  color:var(--ink);
+  --rule:color-mix(in srgb,var(--brass) 40%,transparent);
+}
+/* Keep layout measurable while the first frame is being painted. */
+main[aria-busy="true"] {visibility:hidden}
+main[role="alert"] {display:grid;place-items:center;color:#fff4d7}
+#world,#world canvas,#hud {position:absolute;left:0;top:0;pointer-events:none}
+#world {inset:0;will-change:transform}
+#office {cursor:grab;user-select:none;pointer-events:auto}
+#office canvas {pointer-events:auto}
+#office:active {cursor:grabbing!important}
+#hud {width:100%;height:100%}
+button,select,input {font:inherit;color:inherit;cursor:pointer}
+:focus-visible {outline:3px solid var(--codex);outline-offset:2px}
+nav button {
+  position:absolute; text-indent:-100vw; overflow:hidden; white-space:nowrap;
+  padding:0; border:0; background:transparent; border-radius:24px;
+}
+nav button:focus-visible {outline-color:var(--gleam);box-shadow:0 0 0 6px var(--edge)}
+#settings {border-radius:50%}
+
+aside {
+  position:absolute;
+  top:50%;right:clamp(16px,3vw,56px);
+  transform:translateY(-50%);
+  width:min(340px,calc(100vw - 24px));
+  max-height:min(82vh,calc(100% - 140px));
+  display:flex;
+  flex-direction:column;
+  background:linear-gradient(150deg,var(--paper),var(--well) 80%,var(--shade));
+  border:1px solid var(--edge);
+  border-radius:18px;
+  box-shadow:inset 0 0 0 2px var(--rim),inset 0 0 0 4px var(--paper),
+    inset 0 0 0 5px color-mix(in srgb,var(--rim) 40%,transparent),
+    0 3px 8px #130e1a45,0 15px 45px #130e1a50;
+}
+header {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:0 19px;padding:15px 0 12px 3px;
+  border-bottom:1px solid var(--rule);
+}
+h1 {
+  display:flex;align-items:center;gap:12px;
+  font-size:17px;line-height:1.25;font-weight:600;margin:0;overflow-wrap:anywhere;
+}
+h1::before {
+  content:"";flex:none;width:10px;height:16px;
+  transform:rotate(18deg);
+  border-radius:95% 0;
+  background:linear-gradient(122deg,var(--live) 0 46%,var(--gleam) 48% 51%,var(--codex) 53%);
+}
+aside button,select {
+  display:block;
+  padding:8px 12px;
+  border:1px solid var(--rule);
+  border-radius:10px;
+  background:var(--paper);
+  font-weight:600;
+}
+select {max-width:65%;min-width:0;text-overflow:ellipsis}
+option {background:var(--paper);color:var(--ink)}
+aside button:hover,select:hover {background:var(--hover);border-color:var(--brass)}
+aside button:active {background:var(--shade)}
+#close {
+  flex:none;width:32px;height:32px;border-radius:50%;
+  font-size:19px;line-height:1;padding:0 0 2px;
+}
+section {
+  padding:14px 21px 20px;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--brass) transparent;
+  margin-bottom:4px;border-radius:0 0 18px 18px;
+}
+p {margin:0 0 12px}
+small,.summary {color:var(--muted);font-size:12px;display:block;overflow-wrap:anywhere}
+.summary {font-weight:600;margin:0 0 7px;font-variant-numeric:tabular-nums}
+code {
+  overflow-wrap:anywhere;display:block;padding:10px;
+  background:var(--well);border:1px solid var(--rule);border-radius:9px;
+  font-family:inherit;font-size:12px;font-weight:600;line-height:1.6;
+  margin:0 0 12px;user-select:all;
+}
+.row {display:flex;align-items:center;gap:12px}
+.person {
+  padding:9px 7px;width:100%;text-align:left;background:transparent;
+  border:0;line-height:1.3;
+}
+.person + .person {margin-top:2px}
+.person small {font-weight:500;margin-top:2px}
+.person canvas,.profile canvas {
+  flex:none;width:44px;height:44px;
+  border-radius:50%;border:1px solid var(--rule);
+  background:var(--shade);
+}
+.person span {min-width:0}
+.person strong {display:block;overflow-wrap:anywhere;font-size:13px;color:var(--team)}
+.person[data-team=codex] {--team:var(--codex)}
+.person[data-team=claude] {--team:var(--claude)}
+.person canvas {background:color-mix(in srgb,var(--team) 22%,var(--paper))}
+.person i {
+  flex:none;width:9px;height:9px;border-radius:50%;margin-left:auto;
+  background:var(--live);box-shadow:0 0 0 3px color-mix(in srgb,var(--live) 14%,transparent);
+}
+.profile {margin:3px 0 17px;font-size:14px}
+.profile canvas {width:72px;height:72px}
+dl {margin:12px 0 0;font-variant-numeric:tabular-nums}
+dt {font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+dd {margin:1px 0 13px;font-weight:600;overflow-wrap:anywhere}
+label {justify-content:space-between;font-weight:600;margin-bottom:15px}
+input {accent-color:var(--codex);width:19px;height:19px;flex:none}
+section > button:not(.person) {width:100%;margin-top:10px}
+section > div > button {margin:0 auto;flex:1}
+@media(max-width:550px) {
+  aside {right:50%;transform:translate(50%,-50%)}
+}
+@media(max-width:340px) {
+  section {padding-inline:16px}
+  .row {gap:7px}
+  h1 {font-size:16px}
+}
+@media(max-height:400px) {
+  aside {max-height:calc(100% - 24px)}
+  header {padding-block:10px}
+  h1 {font-size:16px}
+}

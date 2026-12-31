@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "OfficeSpace",
+  "version": "6.2.0",
+  "description": "Watch Wildlings work alongside your local Codex and Claude agents in a hand-painted seaside village.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyYU2DavH401jI9N6tbSe6PQWySvLd4SP25dthsp1QUKcTy/RoaabFaoJwxfO3A5GpOxe88ZAHI1Ff2YlQRgxMfKVhTQ1zQs3RQL8iAh7YI+BxW2Cjfq4BCkDkO7BWghwYICj2YqtMl0iBGDBTYFTt1QoYfJ03uL7pCq5m80BU3yHJp7HPA2BWwvTrWekwsTySlpK/qNakp2D+73kFuKjxVfGPHCzklr+VwEds5ItN6gkCYoFfYk0b1jaJgPjOXPGtkBAp5oW/zc5MAZt/wKDpa634Spy3w7ErwO22KVy89J0RlUj7dDqcDPkELMhqtuDi8ePY2IFXeUEO9p1WrIZMwIDAQAB",
+  "permissions": [
+    "storage",
+    "nativeMessaging",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "extension/worker.js",
+    "type": "module"
+  },
+  "chrome_url_overrides": {
+    "newtab": "extension/index.html"
+  },
+  "icons": {
+    "16": "extension/icon16.png",
+    "48": "extension/icon48.png",
+    "128": "extension/icon128.png"
+  },
+  "action": {
+    "default_title": "Open OfficeSpace"
+  }
+}
