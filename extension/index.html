@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OfficeSpace</title>
+<script src="first-view.js"></script>
 <link rel="stylesheet" href="shore.css">
+<script type="module" src="shore-art.js" async></script>
 </head>
 <body>
-<main tabindex="-1" aria-busy="true" aria-label="Shoreline village. Use Settings to jump to a building. Drag, scroll or use the arrow keys to explore. Press Home to return to the center and G to compare the view with a grid.">
+<main tabindex="-1" aria-busy="true" aria-label="Shoreline village and Forest Villa. Use Settings to jump to a building, room or garden. Drag, scroll or use the arrow keys to explore. Pinch to zoom and press Command+0 to reset zoom. Press Home to return to the shoreline and G to compare the view with a grid.">
   <div id="world" aria-hidden="true">
     <canvas></canvas>
   </div>
@@ -87,8 +89,16 @@
     </fieldset>
     <section id="village" aria-labelledby="village-title">
       <h2 id="village-title">Explore the village</h2>
-      <div id="destinations"><button type="button">Shoreline</button></div>
+      <div id="destinations" class="stops"><button type="button">Shoreline</button></div>
       <p>Click a building to peek inside or see its roof. Press Esc to restore automatic roofs.</p>
+    </section>
+    <section id="mansion" aria-labelledby="mansion-title">
+      <h2 id="mansion-title">Explore Forest Villa</h2>
+      <div id="mansion-stops">
+        <div id="garden-stops" class="stops" role="group" aria-label="Villa grounds"></div>
+        <p>Choose a room to lift its roof.</p>
+        <div id="room-stops" class="stops" role="group" aria-label="Rooms"></div>
+      </div>
     </section>
     <section id="sync" aria-labelledby="sync-title">
       <h2 id="sync-title">Live sync <span id="status" role="status"></span></h2>

@@ -73,11 +73,11 @@ function gallery(drawHead,drawWildling,poseLabels,residentNames,harvest){
     sitCode:[93,144],bellyCode:[97,144],sitThink:[95,144],bellyThink:[97,144],
     walk:[98,149],run:[94,149],fish:[78,77,74],curl:[80,141],
     lounge:[126,148],dream:[97,148],cheer:[106,158,113],
-    dangle:[106,132],soak:[106,128],tackle:[98,136],harvest:[83,156,94]
+    dangle:[106,132],soak:[106,128],swim:[113,114],tread:[106,114],tackle:[98,136],harvest:[83,156,94]
   }
   const order=['harvest','sitCode','bellyCode','sitThink','bellyThink',
     'walk','run','stretch','jacks','read','dream','snack','lounge','sleep','curl','fish','cheer',
-    'coffee','chat','tackle','dangle','soak',
+    'coffee','chat','tackle','dangle','soak','swim','tread',
     {pose:'sitCode',desk:true,label:'Coding at a desk'},
     {pose:'sitThink',desk:true,label:'Thinking at a desk'},
     {pose:'walk',away:true,label:'Walking away'}]
@@ -106,7 +106,7 @@ function gallery(drawHead,drawWildling,poseLabels,residentNames,harvest){
         oval(c,142,152,54,17,'#c3e2d8')
         oval(c,143,153,41,11,'#87c7c4')
         oval(c,x,y+1,21,4,'#27464121')
-      }else if(pose==='soak'){
+      }else if(pose==='soak'||pose==='swim'||pose==='tread'){
         oval(c,x,y,78,21,'#b7e5d9')
         oval(c,x,y,64,16,'#78c8c1')
       }else if(pose!=='dangle'){

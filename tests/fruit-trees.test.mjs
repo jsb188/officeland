@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {fruitTrees,fruitPaths} from '../extension/fruit-trees.js'
+import {fruitCrown,fruitTrees,fruitPaths} from '../extension/fruit-trees.js'
 import {harvest} from '../extension/fruit-art.js'
 import {restSpot,workSpot,route} from '../extension/wild-paths.js'
 import {places,placeById} from '../extension/village.js'
@@ -19,7 +19,7 @@ test('hand positions land on distinct crowns and leave space around the picker',
   assert.equal(new Set(fruitTrees.map(s=>s.tree)).size,fruitTrees.length)
   assert.deepEqual(new Set(fruitTrees.map(s=>s.kind)),new Set(['apple','pear','peach']))
   for(const spot of fruitTrees){
-    const {x,y,w,h}=trees[spot.tree]
+    const {x,y,w,h}=fruitCrown(trees,spot.tree)
     const fx=spot.x+(spot.dir==='left'?-harvest.x:harvest.x),fy=spot.y+harvest.y
     assert.ok(fx>=x+8&&fx<=x+w-8&&fy>=y+12&&fy<=y+h-8)
     assert.ok(seats.every(s=>distance(spot,s)>=32))

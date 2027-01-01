@@ -3,6 +3,7 @@
 import {fileURLToPath} from 'node:url'
 import {writePreview} from './preview-output.mjs'
 import {readFileSync,readdirSync} from 'node:fs'
+import {landTiles} from '../extension/shore-land.js'
 const file=name=>readFileSync(new URL('../extension/'+name,import.meta.url))
 const data=(type,content)=>'data:'+type+';base64,'+Buffer.from(content).toString('base64')
 const imports={}
@@ -41,11 +42,11 @@ const html=String(file('rain-garden.html'))
 
 // The shore preview embeds the same modules and sprite sheets as a new tab.
 const shoreImports={},shoreAssets={}
-for(const id of ['site','camera','hud','breeze','surf','shore-weather','shore-light','shore-rain','village','village-paths','village-ground','village-scene','fruit-trees','fruit-art','orchard','shore-scene','shore-sync','shore-settings','wild-paths','wild-routine','wild-heads','wildlings','wild-inspector','shore']){
+for(const id of ['site','camera','hud','breeze','surf','shore-weather','shore-light','shore-clouds','shore-rain','shore-props','shore-depth','beach','beach-scene','swimming','mansion','mansion-scene','mansion-paths','garden-art','dock-scene','garden-paths','garden-scene','garden-light','village','village-paths','village-walks','village-bridge','village-ground','village-scene','fruit-trees','fruit-branches','fruit-art','orchard','shore-land','shore-art','shore-snapshot','shore-scene','shore-sync','shore-settings','wild-paths','wild-routine','wild-heads','wildlings','wild-inspector','shore']){
   const js=String(file(id+'.js')).replaceAll("from './","from 'office/")
   shoreImports['office/'+id+'.js']=data('text/javascript',js)
 }
-for(const name of ['land.webp','trees.png','water.webp','foam.png','sprites.json','village-roofs.webp','village-rooms.webp','village-bath.webp']){
+for(const name of [...landTiles.map(tile=>tile.name),'trees.png','water.webp','foam.png','sprites.json','village-roofs.webp','village-rooms.webp','village-bath.webp','mansion-grounds.webp','mansion-rooms.webp','mansion-garden.webp']){
   const mime=name.endsWith('.json')?'application/json':'image/'+name.split('.').pop()
   shoreAssets[name]=data(mime,file('shore/'+name))
 }
@@ -70,8 +71,8 @@ const demo=`
       const office=forage(state,Date.now(),request)
       if(office!==state)save({shift:current,office})
     }
-    window.shoreDemo.shelter=raining=>{
-      const office=shelter(state,raining,Date.now())
+    window.shoreDemo.shelter=(raining,lighting)=>{
+      const office=shelter(state,raining,Date.now(),lighting)
       if(office===state)return
       save({shift:current,office})
     }
@@ -118,6 +119,8 @@ const demo=`
   }
 `
 const shore=String(file('index.html'))
+  .replace('<script src="first-view.js"></script>',()=>'<script>'+file('first-view.js')+'</script>')
+  .replace('<script type="module" src="shore-art.js" async></script>\n','')
   .replace('<link rel="stylesheet" href="shore.css">','<style>'+file('shore.css')+'</style>')
   .replace('<script type="module" src="shore.js"></script>',
     '<script type="importmap">'+JSON.stringify({imports:shoreImports})+'</script>\n'+

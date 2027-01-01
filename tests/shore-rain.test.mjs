@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {north} from '../extension/mansion.js'
 import {drawRain} from '../extension/shore-rain.js'
 
 const now=1798679417423
@@ -43,5 +44,14 @@ test('rain rings grow and fade at fixed points in both bays',()=>{
     const {rings}=capture(view),later=capture(view,now+100).rings
     assert.ok(rings.some(([x,y,r,alpha])=>later.some(([a,b,s,light])=>
       x===a&&y===b&&s>r&&light<alpha)))
+  }
+})
+
+test('the east lawn receives rainfall without water rings',()=>{
+  const view={x:2935,y:north+588,width:387,height:1161}
+  for(let i=0;i<5;i++){
+    const {lines,rings}=capture(view,now+600*i)
+    assert.ok(lines.length>0)
+    assert.equal(rings.length,0)
   }
 })

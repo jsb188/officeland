@@ -1,6 +1,6 @@
 import {bounds,places} from './site.js'
 
-// A pan reveals a different part of the painting. Resizing never changes scale.
+// The original Rain Garden keeps a fixed scale.
 export const worldScale = 1
 export const home = {x:0,y:0}
 const storageKey = 'officespace.camera.rain.connected'
@@ -31,11 +31,12 @@ export function bufferView(view,padding,previous){
 
 function constrain(camera, width, height, map) {
   const clamp=(n,limit)=>Math.min(Math.max(n,-limit),limit)
-  // A single finite painting has its origin at the top left. On a screen
-  // larger than the art, center that axis instead of scaling the painting.
+  // Keep the original painting's origin for saved views and Home. Extra
+  // land can extend north of it.
   if(map){
+    const north=map.north??0
     const axis=(n,size,screen)=>size/2+clamp(n-size/2,Math.max(0,(size-screen)/2))
-    return {x:axis(camera.x,map.width,width),y:axis(camera.y,map.height,height)}
+    return {x:axis(camera.x,map.width,width),y:north+axis(camera.y-north,map.height-north,height)}
   }
   return {x:clamp(camera.x,Math.max(150,bounds.x-width/2)),
           y:clamp(camera.y,Math.max(116,bounds.y-height/2))}
@@ -44,7 +45,7 @@ function restore(win,key,start) {
   try {
     const raw = JSON.parse(win.localStorage.getItem(key))
     if (raw && Number.isFinite(raw.x) && Number.isFinite(raw.y))
-      return {x:raw.x, y:raw.y}
+      return {x:raw.x, y:raw.y, scale:raw.scale}
   } catch { /* A local preview can run without storage access. */ }
   if(key!==storageKey)return start
   // Match an existing 4.0 camera to the same spot relative to its room.
@@ -69,9 +70,12 @@ function restore(win,key,start) {
 export function createCamera(canvas, onChange, surface=canvas.parentElement||canvas, map) {
   const win = canvas.ownerDocument.defaultView
   const key = map?.storageKey ?? storageKey
-  const scale = map?.scale ?? worldScale
+  const defaultScale = map?.scale ?? worldScale
+  const clampScale = n => Math.max(defaultScale*70/100,Math.min(defaultScale*120/100,n))
   const start = map ? {x:map.width/2,y:map.height/2} : home
   let camera = restore(win,key,start)
+  let preferred = map && Number.isFinite(camera.scale) && camera.scale>0 ? clampScale(camera.scale) : defaultScale
+  let scale = preferred
   let w = canvas.clientWidth || win.innerWidth, h = canvas.clientHeight || win.innerHeight
   let width, height, dragged = false, gesture
   const pointers = new Map()
@@ -80,11 +84,19 @@ export function createCamera(canvas, onChange, surface=canvas.parentElement||can
   const originalTouchAction = canvas.style.touchAction
   canvas.style.touchAction = 'none'
 
+  function measure() {
+    // Fit both axes, even when the window is larger than the usual zoom
+    // range. Keep the user's preference for when the window shrinks again.
+    const heightLimit=map?map.height-(map.north??0):Infinity
+    const widthLimit=map?.width??Infinity
+    scale=Math.max(preferred,w/widthLimit,h/heightLimit)
+    width=Math.min(widthLimit,Math.ceil(w/scale))
+    height=Math.min(heightLimit,Math.ceil(h/scale))
+  }
   function view(widthCSS, heightCSS) {
     w = Math.max(1, widthCSS)
     h = Math.max(1, heightCSS)
-    width = Math.ceil(w/scale)
-    height = Math.ceil(h/scale)
+    measure()
     camera = constrain(camera,width,height,map)
     return {x:Math.round(camera.x - width/2), y:Math.round(camera.y - height/2), width, height}
   }
@@ -94,16 +106,16 @@ export function createCamera(canvas, onChange, surface=canvas.parentElement||can
   function save(){
     if(pending!==undefined)win.clearTimeout(pending)
     pending=undefined
-    try { win.localStorage.setItem(key, JSON.stringify(camera)) } catch { /* optional */ }
+    try { win.localStorage.setItem(key, JSON.stringify(map?{...camera,scale:preferred}:camera)) } catch { /* optional */ }
   }
   function flush(){if(pending!==undefined)save()}
   win.addEventListener('pagehide',flush,options)
   canvas.ownerDocument.addEventListener?.('visibilitychange',()=>{
     if(canvas.ownerDocument.hidden)flush()
   },options)
-  function center(x=start.x, y=start.y, moving=false) {
+  function update(x,y,moving,rescaled=false) {
     const next = constrain({x,y}, width,height,map)
-    if(next.x===camera.x && next.y===camera.y)return
+    if(!rescaled && next.x===camera.x && next.y===camera.y)return
     camera = next
     if(moving && win.setTimeout){
       if(pending!==undefined)win.clearTimeout(pending)
@@ -111,29 +123,73 @@ export function createCamera(canvas, onChange, surface=canvas.parentElement||can
     }else save()
     onChange(moving)
   }
+  function center(x=start.x, y=start.y, moving=false) {
+    update(x,y,moving)
+  }
+  function origin(){
+    return {x:camera.x-width/2,y:camera.y-height/2}
+  }
+  function localPoint(e) {
+    const rect=canvas.getBoundingClientRect?.()
+    return {x:Number.isFinite(e.clientX)?e.clientX-(rect?.left??0):w/2,
+      y:Number.isFinite(e.clientY)?e.clientY-(rect?.top??0):h/2}
+  }
+  function worldPoint({x,y}){
+    const top=origin()
+    return {x:top.x+x/scale,y:top.y+y/scale}
+  }
+  // Hold the same world point under the cursor or moving touch midpoint.
+  // Measure first so rounding the viewport cannot accumulate anchor drift.
+  function pinch(factor,from,to=from){
+    const anchor=worldPoint(from)
+    const before=preferred
+    preferred=clampScale(scale*factor)
+    measure()
+    update(anchor.x-to.x/scale+width/2,anchor.y-to.y/scale+height/2,true,preferred!==before)
+  }
   function pan(dx,dy) {
     // Keep fractional trackpad deltas until drawing a whole pixel.
     center(camera.x + dx/scale, camera.y + dy/scale,true)
   }
-  surface.addEventListener('wheel', e => {
-    if (e.target.closest?.('aside')) return
+  function wheel(e) {
+    if(!e.ctrlKey && e.target.closest?.('aside'))return
     e.preventDefault()
-    // Chrome delivers trackpad pinch as Ctrl-wheel. It must not pan or zoom.
-    if (e.ctrlKey) return
     const dx=e.deltaX || 0, dy=e.deltaY || 0
+    // Chromium sends a trackpad pinch as Ctrl-wheel, in logarithmic steps.
+    if(e.ctrlKey){
+      const pixels=dy*(e.deltaMode===2?h:e.deltaMode===1?16:1)
+      if(map && pixels)pinch(Math.exp(-pixels/100),localPoint(e))
+      return
+    }
     if (e.deltaMode===2) pan(dx*w,dy*h)
     else if (e.deltaMode===1) pan(dx*16,dy*16)
     else pan(dx,dy)
-  }, {...options, passive:false})
-
-  function localPoint(e) {
-    return {x:e.clientX,y:e.clientY}
+  }
+  const blocking={...options,passive:false}
+  surface.addEventListener('wheel',wheel,blocking)
+  if(map){
+    // Cover gestures over the fixed HUD too, leaving panel scrolling alone.
+    win.addEventListener('wheel',e=>{
+      if(e.ctrlKey&&!e.defaultPrevented)wheel(e)
+    },blocking)
+    // WebKit reports the cumulative scale since gesturestart.
+    let lastScale=1
+    for(const type of ['gesturestart','gesturechange','gestureend']){
+      win.addEventListener(type,e=>{
+        e.preventDefault()
+        if(type==='gesturechange'&&e.scale>0&&!pointers.size){
+          pinch(e.scale/lastScale,localPoint(e))
+        }
+        lastScale=type==='gestureend'?1:e.scale||1
+      },blocking)
+    }
   }
   function currentGesture() {
     const [a,b] = pointers.values()
     if (!b) return a
     return {
       x:(a.x+b.x)/2, y:(a.y+b.y)/2,
+      distance:Math.hypot(a.x-b.x,a.y-b.y),
     }
   }
   canvas.addEventListener('pointerdown', e => {
@@ -147,10 +203,11 @@ export function createCamera(canvas, onChange, surface=canvas.parentElement||can
     if (!pointers.has(e.pointerId)) return
     pointers.set(e.pointerId, localPoint(e))
     const next = currentGesture()
-    if (next.x === gesture.x && next.y === gesture.y) return
+    if (next.x === gesture.x && next.y === gesture.y && next.distance===gesture.distance) return
     if (!dragged && Math.hypot(next.x-gesture.x, next.y-gesture.y) < 4) return
     dragged = true
-    pan(gesture.x-next.x, gesture.y-next.y)
+    if(map && next.distance && gesture.distance)pinch(next.distance/gesture.distance,gesture,next)
+    else pan(gesture.x-next.x, gesture.y-next.y)
     gesture = next
   }
   function release(e) {
@@ -168,7 +225,17 @@ export function createCamera(canvas, onChange, surface=canvas.parentElement||can
     ['w',[0,-1]], ['arrowup',[0,-1]], ['s',[0,1]], ['arrowdown',[0,1]],
   ])
   win.addEventListener('keydown', e => {
-    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing ||
+    if(e.defaultPrevented || e.isComposing || e.altKey)return
+    if(map && e.metaKey && !e.ctrlKey && !e.shiftKey && e.key==='0'){
+      e.preventDefault()
+      if(preferred!==defaultScale){
+        preferred=defaultScale
+        measure()
+        update(camera.x,camera.y,false,true)
+      }
+      return
+    }
+    if (e.ctrlKey || e.metaKey ||
         e.target.closest?.('nav,aside,button,input,textarea,select,[contenteditable]')) return
     const key = e.key.toLowerCase()
     const delta = directions.get(key)
@@ -181,9 +248,10 @@ export function createCamera(canvas, onChange, surface=canvas.parentElement||can
   }, options)
 
   return {
-    view, center,
+    view, center, origin,
+    get scale(){return scale},
     // Keep subpixel motion until the final compositor translation.
-    origin:()=>({x:camera.x-width/2,y:camera.y-height/2}),
+    point:e=>worldPoint(localPoint(e)),
     moved:() => dragged,
     dispose() {
       flush()

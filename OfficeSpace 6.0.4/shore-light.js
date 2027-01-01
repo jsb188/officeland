@@ -4,6 +4,18 @@ const {sin,cos,PI,round,floor,max}=Math
 const blend=(a,b,t)=>a.map((v,i)=>round(v+(b[i]-v)*t))
 const rgb=color=>'rgb('+color.join(',')+')'
 
+// Share one light level across the terrain, surf, windows and characters.
+// The old overcast wash is now the halfway stop. Let it lift slowly as
+// moonlight comes in, so the sunbeams don't brighten again after dusk.
+export function lightingFor({hour,night,clouds,rain}){
+  const dark=max(0,2*night-1)
+  const twilight=night<=.5 ? 2*night : 1-dark*dark
+  const shade=rain+.12*(clouds-rain)
+  // Rain already fills the whole shade layer. Bring in the blue ambient
+  // light a little earlier in a shower so wet evenings still dim gradually.
+  return {hour,night:dark+.25*rain*twilight,clouds:twilight+(1-twilight)*shade,rain}
+}
+
 // The last two colors are the moonlight at either side of each clearing.
 // Keep them tied to the painting across pans, weather changes and tabs.
 const rose=[251,78,135],orchid=[208,95,234],violet=[135,90,255]
@@ -81,17 +93,16 @@ export function createLighting({width,height}){
   const shade=layer(),sunlight=layer(),rays=layer()
   let texture,previous,lastCloudFrame
   function relight(time,{hour,night,clouds,rain}){
-    const dusk=4*night*(1-night)
     const clear=.71*(1-clouds)+.29*(1-rain)
     const day=1-night
-    const sun=blend([255,246,153],[255,147,61],dusk)
+    const sun=[255,246,153]
     const moon=night**3
-    const direct=blend([255,252,139],[255,189,90],dusk)
-    const seaLight=blend([191,255,227],[255,189,130],dusk)
-    const sky=blend(blend([245,248,246],[43,55,108],night),[242,158,138],dusk*.57)
+    const direct=[255,252,139]
+    const seaLight=[191,255,227]
+    const sky=blend([245,248,246],[43,55,108],night)
     const overcast=blend([209,222,244],[49,61,101],night)
     const ambient=blend(sky,overcast,clouds*.8)
-    const haze=blend(blend([0,0,0],[6,12,36],night),[22,15,26],dusk)
+    const haze=blend([0,0,0],[6,12,36],night)
     shade.fillStyle=rgb(ambient)
     shade.fillRect(0,0,width,height)
     if(day && clear)sunlight.clearRect(0,0,width,height)

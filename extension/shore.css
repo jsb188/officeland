@@ -1,5 +1,6 @@
-html,body {margin:0;overflow:hidden;overscroll-behavior:none;background:#0a1326}
-main {position:fixed;inset:0;overflow:hidden;cursor:grab;user-select:none}
+:root {--shore-average:#679e72}
+html,body {margin:0;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;background:var(--shore-average)}
+main {position:fixed;inset:0;overflow:hidden;cursor:grab;user-select:none;background:#0a1326}
 main:active {cursor:grabbing}
 main[aria-busy="true"] {visibility:hidden}
 #world {position:absolute;top:0;left:0;transform-origin:0 0;pointer-events:none;will-change:transform;overflow:hidden}
@@ -15,11 +16,25 @@ canvas {position:absolute}
 /* The controls sit outside the camera so drag and wheel events stay local. */
 [hidden] {display:none!important}
 #controls {
-  --rule:color-mix(in srgb,var(--rim) 48%,transparent);
+  --mint:#a6dfbd;
+  --moon-blue:#213c5e;
+  --paper:light-dark(#366b4f,var(--moon-blue));
+  --well:light-dark(#417b59,#193450);
+  --ink:light-dark(#fff,#edf5f4);
+  --muted:light-dark(#fff,#c9d9e5);
+  --rim:light-dark(#244f3b,#436080);
+  --rule:light-dark(#183f2c99,#7695b77a);
+  --hover:light-dark(#2a5f43,#2c496a);
+  --codex:light-dark(#fff,var(--mint));
+  --claude:light-dark(#fff,#ffbd8d);
+  --selected:var(--mint);
+  --selected-ink:var(--moon-blue);
+  --live:light-dark(#acf09e,#9bd793);
+  --offline:light-dark(#ffb29b,#f59875);
   position:fixed;top:14px;right:14px;
   display:flex;align-items:center;gap:6px;
-  color:var(--ink);color-scheme:var(--scheme);
-  font:500 12px/1.35 system-ui,sans-serif;
+  color:var(--ink);
+  font:400 12px/1.35 system-ui,sans-serif;
   user-select:none;
 }
 #controls * {box-sizing:border-box}
@@ -35,20 +50,20 @@ button:focus-visible,input:focus-visible+span {
   background:var(--paper);box-shadow:0 2px 6px #08162540;
 }
 #counts {display:flex;align-items:center;white-space:nowrap}
-#counts button {display:flex;align-items:center;gap:5px;padding:0 9px;font-weight:600;height:100%}
+#counts button {display:flex;align-items:center;gap:5px;padding:0 9px;height:100%}
 #counts button+button {border-left:1px solid var(--rule)}
 #counts button:hover,#profile button:hover {background:var(--hover)}
-#counts strong {font-variant-numeric:tabular-nums;color:var(--codex)}
+#counts strong {font-weight:inherit;font-variant-numeric:tabular-nums;color:var(--codex)}
 #counts #claude {color:var(--claude)}
 #settings {width:28px}
 #settings:hover,#settings[aria-expanded=true] {background:var(--hover)}
 #settings:active svg {transform:scale(.94)}
 #panel,#profile {
   position:absolute;top:34px;right:0;
-  width:min(274px,calc(100vw - 28px));max-height:calc(100dvh - 62px);
+  width:min(294px,calc(100vw - 28px));max-height:calc(100dvh - 62px);
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
   padding:7px 11px 11px;border:1px solid var(--rim);border-radius:6px;
-  background:linear-gradient(150deg,var(--paper),var(--well));
+  background:var(--paper);
   box-shadow:0 2px 6px #07111c29,0 9px 24px #08162533;
 }
 header,h2 {display:flex;align-items:center;justify-content:space-between}
@@ -58,60 +73,60 @@ h1 {font-size:14px;font-weight:650}
 #close:hover,#reconnect:hover {background:var(--hover)}
 fieldset {min-width:0;margin-top:8px}
 legend,h2 {width:100%;font-size:12px;font-weight:600}
-legend span {float:right;color:var(--muted);font-size:11px;font-weight:500}
+legend span {float:right;color:var(--muted);font-size:11px;font-weight:400}
 .symbols {position:absolute}
 .choices {
-  display:flex;gap:1px;padding:2px;margin-top:4px;border:1px solid var(--rule);
-  background:color-mix(in srgb,var(--shade) 65%,transparent);border-radius:4px;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:2px;margin-top:4px;border:1px solid var(--rule);
+  background:var(--well);border-radius:4px;
 }
-.choices label {position:relative;flex:auto;min-width:0;cursor:pointer}
+.choices label {position:relative;min-width:0;cursor:pointer}
 .choices input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .choices span {
   display:flex;align-items:center;justify-content:center;
   gap:4px;min-height:24px;border-radius:2px;
-  font-size:11px;font-weight:600;color:var(--muted);
+  font-size:11px;color:var(--muted);
 }
 .choices svg {width:14px;height:14px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .choices label:hover span {background:var(--hover)}
-.choices input:checked+span {
-  background:var(--codex);color:var(--paper);
-}
-#shifts button {flex:1;height:24px;font-weight:600;border-radius:2px}
+#shifts {display:flex}
+#shifts button {flex:1;height:24px;border-radius:2px}
 #shifts button:hover {background:var(--hover)}
-#shifts button[aria-pressed=true] {background:var(--codex);color:var(--paper)}
-#village,#sync {border-top:1px solid var(--rule);margin-top:11px;padding-top:9px}
-#status {display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}
-#status::before {content:"";width:6px;height:6px;border-radius:50%;background:var(--brass)}
+.choices input:checked+span,#shifts button[aria-pressed=true] {
+  background:var(--selected);color:var(--selected-ink);
+}
+#panel section {border-top:1px solid var(--rule);margin-top:11px;padding-top:9px}
+#status {display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;font-weight:400}
+#status::before {content:"";width:6px;height:6px;border-radius:50%;background:var(--muted)}
 #sync[data-state="live"] #status::before {background:var(--live);box-shadow:0 0 0 2px color-mix(in srgb,var(--live) 16%,transparent)}
 #sync[data-state="offline"] #status::before {background:var(--offline)}
-#village p,#sync p {font-size:11px;line-height:1.4;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+#village p,#mansion p,#sync p {font-size:11px;line-height:1.4;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
 #sync p:empty {display:none}
 #setup code,#reconnect {margin-top:6px;border-radius:3px;border:1px solid var(--rule);width:100%}
 #setup code {display:block;padding:5px 7px;font:inherit;background:var(--well);user-select:all;overflow-wrap:anywhere}
-#reconnect {padding:5px;font-weight:600;background:var(--paper)}
-#reconnect:hover {border-color:var(--brass);background:var(--hover)}
+#reconnect {padding:5px;background:var(--well)}
+#reconnect:hover {border-color:var(--rim);background:var(--hover)}
 #profile {width:min(226px,calc(100vw - 28px));text-align:center}
 #profile h2 {width:auto}
 #portrait {display:flex;align-items:center;justify-content:space-between;margin:0 -4px}
 #portrait canvas {position:static;width:160px;max-width:75%;height:auto}
 #portrait button {font-size:22px;width:26px;height:32px;border-radius:3px}
-#doing {font-weight:600}
 #where,#tenure {color:var(--muted);font-size:11px;margin-top:3px;font-variant-numeric:tabular-nums}
 #where:empty,#tenure:empty {display:none}
 main.over {cursor:pointer}
-@media(max-width:298px){
+@media(max-width:320px){
   .choices svg {display:none}
 }
 @media(max-width:260px){
-  .choices {display:grid;grid-template-columns:repeat(2,1fr)}
+  .choices span {font-size:10px;overflow-wrap:anywhere}
   #counts button {gap:3px;padding:0 5px;font-size:11px}
 }
 
 main:focus {outline:none}
-#destinations {display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
-#destinations button {
+.stops {display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+.stops button {
   border:1px solid var(--rule);border-radius:4px;min-height:26px;
-  background:var(--paper);font-size:11px;font-weight:600;
+  background:var(--well);font-size:11px;
 }
-#destinations button:hover {background:var(--hover)}
-#destinations button:first-child {grid-column:1/-1}
+.stops button:hover {background:var(--hover)}
+.stops button:first-child:nth-last-child(odd) {grid-column:1/-1}

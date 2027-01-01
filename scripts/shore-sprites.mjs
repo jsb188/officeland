@@ -2,8 +2,11 @@
 import {writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {surface,read} from './shore-map.mjs'
-import {W,H,central,crowns} from './shore-layout.mjs'
+import {detailMasks} from './shore-details.mjs'
+import {W,H,central,crowns,bridgeShrubs,honeyGrove} from './shore-layout.mjs'
 import {waterMask,clearCrests,featherShallows} from './shore-water.mjs'
+import {landTiles} from '../extension/shore-land.js'
+import {beachSprites} from '../extension/beach.js'
 const dest='extension/shore/'
 const {min,max,round,ceil,sin,cos,PI}=Math
 const clip=t=>min(1,max(0,t))
@@ -14,12 +17,13 @@ const trees=[]
 const water={x:0,y:1440,w:W,h:H-1440}
 const sea=surface(water.w,water.h),foam=surface(water.w,water.h)
 
-function save(layer,name){
+function png(layer){
   layer.ctx.putImageData(layer.pixels,0,0)
-  const input=layer.canvas.toBuffer('image/png')
-  const file=name.endsWith('png') ? input : execFileSync('cwebp',
-    ['-quiet','-lossless','-m','3','-mt','-o','-','--','-'],{input,maxBuffer:64*1024*1024})
-  writeFileSync(dest+name,file)
+  return layer.canvas.toBuffer('image/png')
+}
+function webp(input,name,...options){
+  writeFileSync(dest+name,execFileSync('cwebp',
+    ['-quiet','-m','6','-mt',...options,'-o','-','--','-'],{input,maxBuffer:64*1024*1024}))
 }
 plate.set(ink)
 
@@ -85,15 +89,61 @@ function contour(x,y,a,b,outer){
 
 const width=2048
 let sx=2,sy=2,row=0
+function pack(w,h){
+  if(sx+w+2>width){sy+=row+4;sx=2;row=0}
+  const origin={sx,sy}
+  sx+=w+4
+  row=max(row,h)
+  return origin
+}
 for(const [cx,cy,a,b] of crowns){
   const x=max(0,cx-ceil(a*1.32)),y=max(0,cy-ceil(b*1.32))
   const w=min(W,cx+ceil(a*1.32))-x,h=min(H,cy+ceil(b*1.32))-y
-  if(sx+w+2>width){sy+=row+4;sx=2;row=0}
-  trees.push({x,y,w,h,sx,sy})
-  sx+=w+4
-  row=max(row,h)
+  // Preserve the root and radii even when the atlas crop hits a map edge.
+  trees.push({x,y,w,h,...pack(w,h),cx,cy,rx:a,ry:b})
 }
+// The two overlapping cottage shrubs have deep notches between their
+// crowns. Trace the outer leaves so the moving cutout carries no grass or
+// cliff pixels onto the timber. Coordinates are relative to the painting.
+function shrubMask({x,y,w,h}){
+  const {ctx}=surface(w,h)
+  ctx.translate(1317-x,1012-y)
+  ctx.beginPath()
+  for(const [u,v] of [
+    [219,215],[225,213],[222,208],[233,209],[230,200],[243,203],
+    [243,191],[250,195],[254,191],[261,199],[266,193],[269,198],
+    [275,193],[277,198],[282,196],[282,202],[291,198],[289,204],
+    [302,207],[299,214],[305,218],[297,222],[302,228],[294,230],
+    [301,236],[297,242],[302,246],[296,247],[302,253],[287,257],
+    [289,264],[278,263],[275,267],[274,260],[266,269],[266,265],
+    [252,277],[260,284],[253,286],[259,292],[249,292],[253,304],
+    [247,303],[248,308],[239,305],[235,320],[228,319],[222,323],
+    [216,321],[211,309],[207,312],[208,302],[195,305],[193,301],
+    [198,294],[186,295],[192,288],[183,285],[189,276],[182,269],
+    [190,266],[188,258],[201,257],[203,255],[211,256],[212,246],
+    [217,250],[221,243],[229,247],[230,241],[223,237],[228,233],
+    [224,231],[227,227],[220,226],[225,220],
+  ])ctx.lineTo(u,v)
+  ctx.closePath()
+  ctx.fill()
+  return ctx.getImageData(0,0,w,h).data
+}
+trees[bridgeShrubs].overDeck=true
+const leaves=shrubMask(trees[bridgeShrubs])
+const marks=await detailMasks(pack)
+// Append after the cutouts to preserve orchard indices and atlas crops.
+const grove=honeyGrove.map(([,cx,cy,rx,ry])=>{
+  const w=rx*2,h=ry*2
+  return {x:cx-rx,y:cy-ry,w,h,...pack(w,h),cx,cy,rx,ry}
+})
+trees.push(...grove)
 const atlas=surface(width,sy+row+2)
+const details=marks.map(({mask,...p})=>{
+  for(let v=0;v<p.h;v++)for(let u=0;u<p.w;u++){
+    atlas.pixels.data[4*((p.sy+v)*width+p.sx+u)+3]=mask.data[4*(v*p.w+u)+3]
+  }
+  return p
+})
 for(const [index,[cx,cy,a,b]] of crowns.entries()){
   const {x,y,w,h,sx,sy}=trees[index]
   const radius=contour(cx,cy,a,b,index>=central.length)
@@ -102,7 +152,7 @@ for(const [index,[cx,cy,a,b]] of crowns.entries()){
     const angle=Math.atan2(dy,dx)/(2*PI)
     const j=round((1+angle)*radius.length)%radius.length
     const distance=(radius[j]-Math.hypot(dx,dy))*a
-    const alpha=round(255*clip(.5+distance/2.3))
+    const alpha=index===bridgeShrubs?leaves[4*(v*w+u)+3]:round(255*clip(.5+distance/2.3))
     const k=(y+v)*W+x+u
     if(!alpha)continue
     const q=((sy+v)*width+sx+u)*4
@@ -161,9 +211,54 @@ for(let p=0;p<area.length;p+=4){
   const i=seaOffset+p
   seaData[p]=plate[i];seaData[p+1]=plate[i+1];seaData[p+2]=plate[i+2];seaData[p+3]=area[p+3]
 }
-save(ground,'land.webp')
-save(atlas,'trees.png')
-save(foam,'foam.png')
-save(sea,'water.webp')
-writeFileSync(dest+'sprites.json',JSON.stringify({width:W,height:H,trees,water},null,2)+'\n')
+// Pack the new cottage next to the original roofs so the loader still
+// decodes a single sheet. Preserve the old sprite rectangles.
+const roofs=surface(1822,1254)
+roofs.ctx.putImageData(await read('paintings/Shore-village-roofs.png'),0,0)
+const gold=surface(1254,1254)
+gold.ctx.putImageData(await read('paintings/Shore-Honey-Cottage.png'),0,0)
+roofs.ctx.imageSmoothingQuality='high'
+roofs.ctx.drawImage(gold.canvas,52,59,1112,1112,1260,6,556,556)
+// Share the village bitmap with the beach. Trim the transparent margins
+// so a mirrored chair still lines up with the same sitting position.
+const beach=surface(1536,1024)
+beach.ctx.putImageData(await read('paintings/Shore-Beach.png'),0,0)
+const beachCuts={
+  red:[58,55,402,406],gold:[562,54,402,406],table:[1091,85,350,339],
+  tealChair:[85,548,350,428],coralChair:[582,547,350,424],bed:[1043,551,460,432],
+}
+for(const [name,rect] of Object.entries(beachCuts)){
+  roofs.ctx.drawImage(beach.canvas,...rect,...beachSprites[name])
+}
+webp(roofs.canvas.toBuffer('image/png'),'village-roofs.webp','-q','95')
+// Only a single joined shadow goes on the terrain. The transparent
+// crowns sway independently behind the roof, including at its edges.
+ground.ctx.putImageData(ground.pixels,0,0)
+atlas.ctx.putImageData(atlas.pixels,0,0)
+const sheet=surface(1254,1254)
+sheet.ctx.putImageData(await read('paintings/Shore-Honey-Grove.png'),0,0)
+const cells=[[26,45,614,549],[672,60,542,518],[52,670,540,519],[649,735,560,406]]
+const shade=surface(680,550)
+const left=1340,top=550
+atlas.ctx.imageSmoothingQuality='high'
+for(const [i,{x,y,w,h,sx,sy,rx,ry}] of grove.entries()){
+  const [cell]=honeyGrove[i]
+  atlas.ctx.drawImage(sheet.canvas,...cells[cell],sx,sy,w,h)
+  shade.ctx.drawImage(atlas.canvas,sx,sy,w,h,x-left+round(rx*.19),y-top+round(ry*.29),w,h)
+}
+shade.ctx.globalCompositeOperation='source-in'
+shade.ctx.fillStyle='#123849'
+shade.ctx.fillRect(0,0,shade.canvas.width,shade.canvas.height)
+ground.ctx.globalAlpha=.39
+ground.ctx.drawImage(shade.canvas,left,top)
+const land=ground.canvas.toBuffer('image/png')
+// Near-lossless moves a colour by a couple of levels at most. Regular WebP
+// halves the colour resolution, which smudges the ink outlines.
+for(const {name,image:{x,y,w,h}} of landTiles)webp(land,name,'-near_lossless','60','-crop',...[x,y,w,h].map(String))
+// PNG decodes the tree sheet faster than WebP does, and stays lossless.
+writeFileSync(dest+'trees.png',atlas.canvas.toBuffer('image/png'))
+writeFileSync(dest+'foam.png',png(foam))
+// The water is a soft, moving wash, so it can take regular compression.
+webp(png(sea),'water.webp','-q','92','-sharp_yuv')
+writeFileSync(dest+'sprites.json',JSON.stringify({width:W,height:H,trees,water,details},null,2)+'\n')
 console.log(trees.length+' crowns on '+width+' × '+atlas.canvas.height+' atlas')

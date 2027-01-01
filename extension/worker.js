@@ -63,7 +63,7 @@ chrome.runtime.onMessage.addListener(message=>{
   // notice the first drop of rain at the same time.
   if(message?.type==='shelter' && typeof message.raining==='boolean'){
     update(old=>{
-      const next=shelter(old,message.raining,Date.now())
+      const next=shelter(old,message.raining,Date.now(),message.lighting)
       return next===old ? null : next
     })
   }

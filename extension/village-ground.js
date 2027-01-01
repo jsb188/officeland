@@ -1,4 +1,5 @@
 import {trails,lanterns} from './village-paths.js'
+import {bridge} from './village-bridge.js'
 import {places} from './village.js'
 import {hash} from './shore-weather.js'
 
@@ -75,52 +76,9 @@ function path(c,points){
   }
 }
 
-function steps(c,[a,b]){
-  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
-  c.save()
-  c.translate(a.x,a.y)
-  c.rotate(Math.atan2(dx,-dy))
-  c.lineJoin='round'
-  c.fillStyle='#12233857'
-  c.fillRect(-32,-d,72,d+8)
-  c.fillStyle=ink
-  c.fillRect(-30,-d,60,d)
-  const n=Math.round(d/14),h=d/n
-  for(let i=0;i<n;i++){
-    const y=-d+i*h
-    c.fillStyle=i%3===2?'#965f3d':'#a87c4c'
-    c.fillRect(-29,y,58,h-1.8)
-    c.fillStyle='#ceaa6b'
-    c.fillRect(-28,y,56,h-5)
-    c.fillStyle='#f1ce89'
-    c.fillRect(-28,y+h-7,56,2)
-    c.fillStyle='#764738'
-    c.fillRect(i%2?-20:4,y+2,10+i%5,1)
-    for(const s of [-1,1])ellipse(c,s*22,y+4,1.2,1.1,'#514442')
-  }
-  for(const s of [-1,1]){
-    const x=s*29
-    c.fillStyle=ink
-    c.fillRect(x-5,-d,10,d)
-    c.fillStyle='#885037'
-    c.fillRect(x-3,-d,6,d)
-    c.fillStyle='#e3c483'
-    c.fillRect(x-3,-d,2,d)
-    for(let i=0;i<=4;i++){
-      const y=-d*i/4
-      ellipse(c,x,y,7,7,ink)
-      ellipse(c,x,y-2,5.5,5.5,'#9d5a37')
-      ellipse(c,x,y-4,5,3.5,'#f6c480')
-      ellipse(c,x,y-4,3,1.8,'#b77848')
-    }
-  }
-  c.restore()
-}
-
-function lantern(c,{x,y},bath){
+export function lantern(c,{x,y},bath){
   c.save()
   c.translate(x,y)
-  ellipse(c,5,2,12,4,'#15273d61')
   c.strokeStyle=ink
   c.lineWidth=2
   c.lineJoin='round'
@@ -150,7 +108,7 @@ function lantern(c,{x,y},bath){
 // landscape-sized texture for a handful of narrow walkways.
 function stamp(points,paint){
   const x=Math.min(...points.map(p=>p.x))-56,y=Math.min(...points.map(p=>p.y))-72
-  const w=Math.max(...points.map(p=>p.x))-x+56,h=Math.max(...points.map(p=>p.y))-y+40
+  const w=Math.max(...points.map(p=>p.x))-x+56,h=Math.max(...points.map(p=>p.y))-y+48
   const tile=new OffscreenCanvas(Math.ceil(w*1.5),Math.ceil(h*1.5))
   const c=tile.getContext('2d')
   c.scale(tile.width/w,tile.height/h)
@@ -159,19 +117,51 @@ function stamp(points,paint){
   return {tile,x,y,w,h}
 }
 
+function layer(c,view,marks){
+  for(const {tile,x,y,w,h} of marks){
+    if(x+w<view.x||y+h<view.y||x>view.x+view.width||y>view.y+view.height)continue
+    c.drawImage(tile,x,y,w,h)
+  }
+}
+
+export function silhouette(tile){
+  const canvas=new OffscreenCanvas(tile.width,tile.height)
+  const ctx=canvas.getContext('2d')
+  ctx.drawImage(tile,0,0)
+  ctx.globalCompositeOperation='source-in'
+  ctx.fillStyle='#102e48'
+  ctx.fillRect(0,0,tile.width,tile.height)
+  return canvas
+}
+
 export function createGround(bath){
-  const marks=[]
+  const marks=[],foreground=[]
   for(const {type,points} of trails)if(type==='path')marks.push(stamp(points,path))
   for(const {door,gate} of places){
     // Let the doorstep cover the end of the trail at each threshold.
     marks.push(stamp([gate,{x:door.x,y:door.y-24}],path))
   }
-  for(const {type,points} of trails)if(type==='steps')marks.push(stamp(points,steps))
-  for(const post of lanterns)marks.push(stamp([post],c=>lantern(c,post,bath)))
-  return (c,view)=>{
-    for(const {tile,x,y,w,h} of marks){
-      if(x+w<view.x||y+h<view.y||x>view.x+view.width||y>view.y+view.height)continue
-      c.drawImage(tile,x,y,w,h)
-    }
+  for(const trail of trails)if(trail.type==='steps'){
+    const {deck,front}=bridge(trail)
+    marks.push(stamp(trail.points,deck))
+    if(front)foreground.push({...stamp(trail.points,front),base:trail.points[0].y})
   }
+  for(const post of lanterns){
+    const lamp=stamp([post],c=>lantern(c,post,bath))
+    foreground.push({...lamp,base:post.y,shadow:silhouette(lamp.tile)})
+  }
+  function drawGround(c,view,{lean,reach,strength}){
+    layer(c,view,marks)
+    for(const {shadow,x,y,w,h,base} of foreground){
+      if(!shadow||x+w<view.x||base+40<view.y||x>view.x+view.width||base-4>view.y+view.height)continue
+      c.save()
+      ellipse(c,x+w/2+5,base+2,12,4,'#15273d61')
+      c.globalAlpha=strength*.76
+      c.transform(1,0,-lean*reach,-reach,0,base)
+      c.drawImage(shadow,x,y-base,w,h)
+      c.restore()
+    }
+    layer(c,view,foreground)
+  }
+  return {drawGround,foreground,paving:marks}
 }

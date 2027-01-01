@@ -24,6 +24,7 @@ test('crowns move gently and return to the same pose at the same timestamp',()=>
 
 test('leaf releases are occasional, varied by branch and shared across tabs',()=>{
   const starts=[]
+  const palettes=new Set()
   let previous,frames=0
   for(let i=0;i<30*180;i++){
     const now=time+i*1000/30
@@ -34,10 +35,12 @@ test('leaf releases are occasional, varied by branch and shared across tabs',()=
       assert.ok(p.opacity>0&&p.opacity<1)
       if(!previous){
         starts.push(p.x)
+        palettes.add(p.palette.front)
         assert.ok(p.opacity<.06)
         assert.ok(p.x>tree.x&&p.x<tree.x+tree.w&&p.y>tree.y&&p.y<tree.y+tree.h)
         assert.notDeepEqual(fallingLeaf({...tree,x:420},now),p)
       }else{
+        assert.deepEqual(p.palette,previous.palette)
         assert.ok(Math.hypot(p.x-previous.x,p.y-previous.y)<3)
         assert.ok(Math.abs(p.angle-previous.angle)<.1)
       }
@@ -49,7 +52,24 @@ test('leaf releases are occasional, varied by branch and shared across tabs',()=
   }
   assert.ok(starts.length>=5&&starts.length<=7)
   assert.equal(new Set(starts).size,starts.length)
+  assert.equal(palettes.size,3)
   assert.ok(frames>30*24&&frames<30*50)
+})
+
+test('a tumbling leaf shows the two sides of its chosen palette',()=>{
+  const view={x:0,y:0,width:500,height:500}
+  const c=Object.fromEntries(['save','translate','rotate','scale','beginPath','moveTo','quadraticCurveTo',
+    'fill','stroke','restore','drawImage'].map(op=>[op,()=>{}]))
+  const colors=new Set()
+  for(let t=time;t<time+300_000;t+=250){
+    const leaf=fallingLeaf(tree,t)
+    if(!leaf)continue
+    c.fillStyle=null
+    drawTrees(c,{},[tree],t,view)
+    assert.equal(c.fillStyle,leaf.roll<0?leaf.palette.back:leaf.palette.front)
+    colors.add(c.fillStyle)
+  }
+  assert.equal(colors.size,6)
 })
 
 test('a drifting leaf is still painted after its tree leaves the viewport',()=>{

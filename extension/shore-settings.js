@@ -1,4 +1,3 @@
-import {palette} from './hud.js'
 import {weatherAt} from './shore-weather.js'
 import {watchSync} from './shore-sync.js'
 
@@ -17,16 +16,7 @@ export function createSettings(root,onCast){
   const win=root.ownerDocument.defaultView
   const choices=Array.from(root.querySelectorAll('input[type=radio]'))
   const prefs={lighting:'auto',weather:'auto'}
-  let theme,sky,stamp
-
-  function updateTheme(){
-    const light=Math.round(sky.night*50)/50
-    const key=light+'/'+(sky.rain>.5)
-    if(key===theme)return
-    theme=key
-    const colors=palette(light,sky.rain>.5)
-    for(const [name,value] of Object.entries(colors))root.style.setProperty('--'+name,value)
-  }
+  let sky,stamp
 
   function updateSync({status,codex,claude,error}){
     $('#sync').dataset.state=status
@@ -101,8 +91,9 @@ export function createSettings(root,onCast){
     const tick=250*Math.floor(time/250)
     if(stamp===tick)return sky
     stamp=tick
-    sky=weatherAt(tick,prefs)
-    updateTheme()
+    sky={...weatherAt(tick,prefs),lighting:prefs.lighting}
+    const scheme=sky.night<.5?'light':'dark'
+    if(root.style.colorScheme!==scheme)root.style.colorScheme=scheme
     const light=sky.night===0?'Day':sky.night===1?'Night':sky.hour<12?'Dawn':'Dusk'
     const weather=sky.rain>0?'Rain':sky.clouds>.5?'Cloudy':'Clear'
     const a=prefs.lighting==='auto'?light+' · Local time':''

@@ -4,7 +4,7 @@
 import {createRequire} from 'node:module'
 import {writeFileSync} from 'node:fs'
 import {W,H,left,top,panels,central,crowns} from './shore-layout.mjs'
-import {paintDetails} from './shore-details.mjs'
+import {paintDetails,villageTerrain} from './shore-details.mjs'
 import {enrichColors,removeSourceGrid,sharpen} from './shore-finish.mjs'
 const {createCanvas,loadImage}=createRequire(import.meta.url)('@napi-rs/canvas')
 export {W,H,left,top}
@@ -239,6 +239,7 @@ async function build(){
   sharpen(pixels)
   enrichColors(pixels)
   ctx.putImageData(pixels,0,0)
+  await villageTerrain(ctx)
   writeFileSync('Shoreline.png',canvas.toBuffer('image/png'))
 }
 if(process.argv[1]?.endsWith('shore-map.mjs'))await build()

@@ -43,8 +43,8 @@ test('the twenty residents have unique names and designs at the enlarged map siz
   assert.equal(new Set(cast.map(w=>residentNames[w.team][w.index])).size,20)
   assert.equal(new Set(cast.map(w=>draw({...w,pose:'walk',seed:0}))).size,20)
 })
-test('all twenty-two poses animate deterministically on every body',()=>{
-  assert.equal(Object.keys(poseLabels).length,22)
+test('all twenty-four poses animate deterministically on every body',()=>{
+  assert.equal(Object.keys(poseLabels).length,24)
   for(const w of cast){
     const poses=new Set()
     for(const pose of Object.keys(poseLabels)){
@@ -54,7 +54,7 @@ test('all twenty-two poses animate deterministically on every body',()=>{
       assert.notEqual(draw({...actor,elapsed:755}),shot,pose)
       poses.add(shot)
     }
-    assert.equal(poses.size,22)
+    assert.equal(poses.size,24)
   }
 })
 
@@ -141,6 +141,16 @@ test('seated workers can use a raised laptop at a desk while keeping the same ty
     assert.notEqual(shot,draw({...desk,elapsed:1720}))
   }
 })
+test('beach poses fit the furniture without carrying another chair or sleeping mat',()=>{
+  for(const pose of ['sitCode','sitThink','lounge','sleep','coffee']){
+    const actor={...cast[2],pose,elapsed:1420}
+    const beach={...actor,seat:pose==='sleep'?'beachBed':'beachChair'}
+    assert.notEqual(draw(beach),draw(actor))
+    assert.notEqual(draw(beach),draw({...beach,elapsed:1720}))
+    if(pose==='lounge')assert.ok(!draw(beach).includes('#c96546'))
+    if(pose.startsWith('sit'))assert.ok(JSON.parse(draw(beach)).some(([op])=>op==='transform'))
+  }
+})
 test('only visible sprites are rasterized, reused for the light pass and updated on a pose change',t=>{
   const buffers=[]
   globalThis.OffscreenCanvas=class {
@@ -175,9 +185,14 @@ test('only visible sprites are rasterized, reused for the light pass and updated
   actor.desk=true
   frame()
   assert.equal(redraws(),4)
+  actor.desk=false
+  frame()
+  actor.seat='beachChair'
+  frame()
+  assert.equal(redraws(),6)
   ctx.ops.length=0
   actor.pose='soak'
-  actor.desk=false
+  actor.seat=undefined
   frame()
   // All the ripples live in the animated sprite. No dry-ground shadow.
   assert.deepEqual(ctx.ops.map(([op])=>op),['drawImage','drawImage'])

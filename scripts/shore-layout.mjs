@@ -55,8 +55,33 @@ const outer={
     [1398,738,14],[1382,955,16],[1130,989,15],
   ],
 }
+// Keep the original sheet coordinates for sampling foliage in shore-map.
+// These replacement crowns retain their IDs in the finished village.
+export const bridgeShrubs=11
+// Separate transparent crowns, in paint order. Sheet cell, centre and
+// radii. Leave a clearing between the upper pair and the cottage for
+// the ridge walk and keep both ends of the porch open.
+export const honeyGrove=[
+  [1,1738,640,77,72],
+  [0,1640,644,65,60],
+  [3,1798,686,38,28],
+  [2,1523,775,59,55],
+  [1,1445,833,55,53],
+  [0,1564,865,79,73],
+  [3,1531,949,43,32],
+  [0,1910,811,65,62],
+  [1,1806,822,76,70],
+  [2,1874,989,43,40],
+  [3,1818,992,33,25],
+]
+const villageCrowns={
+  2:[1499,879,65,61],
+  10:[1460,978,32,28],
+  [bridgeShrubs]:[1560,1268,52,54],
+  14:[1840,1045,35,21],
+}
 export const crowns=[
-  ...central.map(([x,y,a,b])=>[x+left,y+top,a,b]),
+  ...central.map(([x,y,a,b],i)=>villageCrowns[i]??[x+left,y+top,a,b]),
   ...Object.entries(outer).flatMap(([name,locations])=>locations.map(([u,v,r])=>{
     const radius=Math.round(r*panels[name].scale)
     return [...worldPoint(name,u,v),radius,radius]

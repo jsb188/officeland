@@ -14,15 +14,23 @@ Run `python3 scripts/package.py` to build `preview/OfficeSpace.zip`. The archive
 
 ## Meet the Wildlings
 
-- Open **preview/Wildlings.html** to choose any resident and watch all 21 animations plus the desk and rear walking views side by side. Use **Restart** to see the laptops open and the confetti fly.
+- Open **preview/Wildlings.html** to choose any resident and watch all 24 animations, including swimming and treading water, plus the desk and rear walking views side by side. The fruit animation cycles through apples, pears and peaches.
 - Open **preview/OfficeSpace Preview.html** in a browser to try sample shifts. Choose **••• → Live sync → Busy** for 25 jobs, then **Rest** to see everyone celebrate and the five visitors leave. **Work** has four jobs per team. The preview runs offline.
 - In a new tab, click a character to see its name, current animation and time on task. Click **Codex** or **Claude** to find a team member, starting with active workers. Use the arrows beside the portrait to cycle through the team. A ring marks the selected character. Press **Escape** to close.
 
-The counts show active local agents, including those on their way to work. When a job starts, a Wildling heads for a desk at the café or library, or a spot by the bay. Laptops open on arrival. Outdoor workers alternate between sitting and lying on their bellies. Coding and testing use the typing animations. Reading, thinking and approval waits use the thinking poses. Generic work alternates between the two. Residents celebrate completed jobs, then return to fishing, exercise, naps, reading, daydreaming, snacks or lounging. When a team needs more than ten workers, visitors join from the northern trail and leave when their jobs end.
+The counts show active local agents, including those on their way to work. When a job starts, a Wildling heads for a desk at the café or library, a sofa in the villa office, a beach chair or a patch of open sand. Laptops open on arrival. Workers on open sand alternate between sitting and lying on their bellies. Workers in beach chairs keep the laptop on their lap. Coding and testing use the typing animations. Reading, thinking and approval waits use the thinking poses. Generic work alternates between the two. Residents celebrate completed jobs, then return to fishing, exercise, naps, reading, daydreaming, snacks or lounging. When a team needs more than ten workers, visitors join from the northern trail and leave when their jobs end.
+
+Residents set off on a three-minute schedule, leaving about two to three minutes at each stop. After returning from work or a fruit trip, they get at least two minutes to settle. New assignments take priority. A seated Wildling gets up and runs to a reserved chair or sofa indoors, or to a work spot on one of the beaches. Rain can send everyone to shelter, and clicking a ripe fruit can call someone over.
+
+Naps happen indoors, on the central sand, on a beach bed or under the tree beside the library. At night, off-duty residents usually trade a swim for a nap on their own patch of sand. They also tend to sleep or read instead of stretching or doing jumping jacks. With automatic lighting, they choose whether to swim before setting out and how to rest when they arrive. Dawn and dusk leave ongoing activities undisturbed. Choose **Day** or **Night** to try either routine.
 
 The Chrome background worker shares time-stamped routes and assignments between tabs. Each tab draws from the same clock, so opening another tab or refreshing continues a walk or celebration in progress. The companion estimates activity from local records. Cloud-only chats can be missing. A dash in the counts means the connection is pending or offline. **Settings → Live sync** shows the connection status and a **Reconnect** button when offline. A short interruption keeps workers in place. After nine seconds offline they head back to rest without celebrating.
 
 ## Explore the village
+
+In dry weather, idle Wildlings follow unmarked paths through the grass and along the sand to 60 resting spots and 10 beach seats. Watch them wind around the rocks behind Honey Cottage, visit the two terraces above the shrine, or explore the southern cove and the woods beyond the café. Click a resting Wildling to see the area's name.
+
+West of the Forest Library, Wildlings take shortcuts under the apple trees and through the shrubs. On the way to the café, watch them pass behind the lantern by the orchard. The leaves hide them deep under the canopy, and the shade moves across their faces and feet as they step back into sunlight.
 
 Open **••• → Explore the village** to jump to a destination. The original central clearing and blue shrine are still open. Choose **Shoreline** to return there.
 
@@ -31,28 +39,80 @@ Open **••• → Explore the village** to jump to a destination. The origina
 - **Fishing Shack** overlooks the western beach. Residents sort tackle, fish from the pier and sit with their feet dangling over the water.
 - **Poppy Cottage** and **Honey Cottage** sit on the two western terraces. Watch for naps under blankets and visits on the porches.
 - **Hot Springs** lie down the trail from the café. Look for steam and ripples at the bamboo spout.
+- **Central beach** and **Cove beach** take you to the striped parasols. Pairs of Wildlings share coffee and snacks between shifts. Look for loungers along the water and on the far side of the cove.
 
 Roofs fade as Wildlings approach the door and return when the last one leaves. Click an empty house to peek inside or an occupied room to see its roof. Click again, press **Esc** or wait for the next arrival or departure to restore the automatic view. Click a Wildling to see its activity and location.
 
-Try **Night** to see glowing skylights, flickering fireplaces and lanterns along the trails. Choose **Rain** to watch residents head indoors, including workers carrying on with their jobs. Allow about half a minute for the longest trips. All 20 residents and up to four extra visitors per team have shelter. Additional visitors use the bay until an indoor seat opens up. Workers already inside finish there after the rain clears.
+Try **Night** to see glowing skylights, flickering fireplaces and lanterns along the trails. Choose **Rain** to watch residents head indoors, including workers carrying on with their jobs. Allow about a minute for the longest trips. All 20 residents and up to four extra visitors per team have shelter. Additional visitors use the bay until an indoor seat opens up. Workers already inside finish there after the rain clears.
+
+## Explore Forest Villa
+
+Follow the road north from the central beach to the cedar wall with chevron panels. Walk straight between the two herons and follow the pale flagstones to the villa’s front steps. Look for the sleeping cat beside the gold sun on the ivy-covered roof. Wildlings pass through the **Marble lobby** to reach the courtyard deck. Cherry petals drift over the koi pond beside the little bronze heron.
+
+Open **••• → Explore Forest Villa**. Choose **Garden gate** for the approach, **Forest Villa** to center the pond and blue slate roofs, or **All rooms** to see the whole floor plan. Each of the seven rooms has its own shortcut. Click several roofs to see adjoining rooms together. Press **Esc** to restore automatic roofs.
+
+Both northern roof sections lift together over **Kitchen & dining**. Walk from the oak kitchen across the blue and ivory tiles to the **Study**, where two desks face a wall of books and sketches. The **Gym** and **Botanical garden** open onto the courtyard deck. Look for the hammock by the flower stands at night.
+
+The **Marble lobby** connects the **Living room** to the **Main office**. West of the blue runner, a fire burns beside the piano. To the east, two Wildlings can work on the sofa between desk shifts.
+
+From the west woods, follow the broad dirt road through the gate. The flagstones curve toward the gold sun on the **West ramp** beside the gym. Take the stepping stones past the birdbath to walk through the trees to the kitchen steps.
+
+Try **Day** and **Clear** together to see sunlight across the desks and the indoor garden. Switch to **Rain** to watch the courtyard and decks stay wet while the rooms remain dry.
+
+### Walk the gardens
+
+Open **••• → Explore Forest Villa** and choose any of the six garden shortcuts. A single flagstone walk curves between the outdoor kitchen and the pavilion. The stone widens into a terrace at each end and leaves room for a picnic on the lawn by the gate.
+
+- **Cedar bath** sits among ferns and bamboo above the west ramp. Watch steam rise over the water, then look for the birds at the foot of the path.
+- **Hammock grove** has a sleeping tabby and a book in the grass. Look for apples growing between the hammock and the outdoor kitchen.
+- **Supper terrace** seats friends under grapevines and string lights. Watch for smoke from the pizza oven and for four Wildlings sharing a meal.
+- **Kitchen garden** follows the north walk past pear trees, strawberries and herbs. Look for the workbench, green boots and wheelbarrow.
+- **Forest garden** fills the east side of the villa. Just beyond the pavilion, follow the stepping stones past the peach tree swing and easel to a bench under the trees. Look for the birdhouses among the tulips, irises and daffodils.
+- **Reading pavilion** shelters readers, sleepers and laptop workers in the rain. Choose **Night** and **Clear** to bring out the telescope and fireflies.
+
+The village poster script saves daytime and night views of the villa in `preview/`, along with close-ups of the west road, forest garden and flower border in the rain. The [garden artwork notes](paintings/Villa-Gardens.md) include source paintings and rebuild instructions.
 
 ## Explore the shoreline
 
-The 3,888 × 2,880 shoreline stays at 70% zoom. Use two-finger scrolling, dragging or the arrow keys to pan. Home returns to the center. A standing character is about 63 map pixels tall, or 44 pixels on screen.
+The shoreline starts at 70% scale. Pinch on a trackpad or touchscreen to zoom between 49% and 84%. The map scales up as needed to fill the window, including when you resize it or press **⌘0** to restore the default zoom. New tabs remember your view. Use two-finger scrolling, dragging or the arrow keys to pan. **Home** returns to the original shoreline clearing at the current zoom.
 
-Gusts pass through the trees from west to east. Every so often a leaf turns in the breeze and drifts to the ground. Along the shore, each cove has its own rhythm. Foam runs up the sand and recedes more slowly, with glints that soften under clouds and rain.
+Gusts pass through the trees from west to east. Every so often a leaf drifts to the ground, flashing yellow and green, green and orange, or brown and beige as it turns. Along the shore, each cove has its own rhythm. Foam runs up the sand and recedes more slowly, with glints that soften under clouds and rain.
+
+### Swimming
+
+Choose **••• → Explore the village → Fishing Shack** to visit the southwest dock (`preview/Fishing Dock.jpg`). A rowboat rocks on its mooring beside the pier. Butterflies visit the shore on dry days.
+
+Choose **Cove lake** in the same menu to see three ducklings following their parent through the southeast shallows. On each 48-second lap, the family has a 4% chance to waddle out among the daisies and back. The poster script captures both routes in `preview/Cove Lake.jpg` and `preview/Duck Walk.jpg`.
+
+Wildlings swim near the Fishing Shack, off the central beach and in the lake at the lower right. They wade in, swim between two random points three to five times, tread water for a few seconds and pick a new pair of points. When work starts or rain sends them indoors, they swim back to shore before running to their destination.
+
+### Picking fruit
+
+Look for red apples, golden pears and pink peaches on 33 trees, including three at Forest Villa. Small shrubs and tiny trees hold one fruit. Larger crowns hold two, three, four or five, for a total of 91 when every branch is full.
+
+In dry weather, idle Wildlings take turns foraging while the map is open. **Click a ripe fruit** to call the nearest free Wildling and see a close-up in the portrait. They pick just that fruit and eat it in three bites. If rain or a new job interrupts the trip before the catch, the fruit stays on the tree.
+
+Only one Wildling picks at a time. Visits slow down as fruit gets scarce, and both automatic visits and clicks leave at least 31 ripe fruits on the map. Each picked branch rests independently for a full 24 hours, then has a 25% chance to bud each hour, with a guaranteed bud by hour 48. The fruit grows from green to ripe over another 6–9 hours. Growth continues with the browser closed. Extension tabs share one harvest history, and the offline preview saves its own.
 
 The landscape opens without a grid. With the page focused, press **G** to compare it with the grid, then **G** again to hide it. This only affects the current tab until you reload.
 
-Open **Settings** with the three dots in the top right to choose **Lighting** (Auto, Day, Night) and **Weather** (Auto, Clear, Cloudy, Rain). Both default to Auto. You can change either independently. Your choices stay in sync across extension tabs and survive reloads.
+Open **Settings** with the three dots in the top right to choose **Lighting** (Auto, Day, Twilight, Night) and **Weather** (Auto, Clear, Cloudy, Rain). Both default to Auto. You can change either independently. Your choices stay in sync across extension tabs and survive reloads.
 
-Automatic lighting follows the computer's local clock. Dawn runs from 5:30 to 7:30 AM and dusk from 6 to 8 PM. At night, blue moonlight crosses the beach. Green, turquoise, violet and soft rose beams filter through the trees, and the water reflects the colors above each bay.
+Automatic lighting follows the computer's local clock. Dawn runs from 5:15 to 7:45 AM and dusk from 5:45 to 8:15 PM. The light passes through **Twilight** at 6:30 AM and 7 PM. Choose **Twilight** with **Clear** weather to keep the soft, dim light of the previous Cloudy setting. At night, blue moonlight crosses the beach. Green, turquoise, violet and soft rose beams filter through the trees, and the water reflects the colors above each bay.
+
+**Cloudy** brings soft, drifting fog. Wisps of varying thickness pass over the trees and water, picking up a cool blue tint in the moonlight.
 
 Automatic weather picks clear skies (60%), cloud cover (25%) or rain (15%) every 20 minutes. Conditions can continue across several periods. Changes take up to 90 seconds, with clouds arriving before rain and lingering after it stops. The clock determines the same weather for all tabs, even after a refresh. Everything runs offline without location access.
 
-**preview/Village.jpg** shows the completed village with roofs on. **preview/Village at Night.jpg** shows occupied rooms during a shower. Rebuild both with `node scripts/village-poster.mjs` and `@napi-rs/canvas`. See [the village artwork notes](paintings/Village.md) for sprite sources and prompts.
+**preview/Village.jpg** shows the completed village with roofs on. **preview/Village at Night.jpg** shows occupied rooms during a shower. Rebuild both with `node scripts/village-poster.mjs` and `@napi-rs/canvas`. See the [village](paintings/Village.md), [mansion](paintings/Manor.md) and [beach](paintings/Cove.md) artwork notes for sprite sources and prompts.
 
-**Shoreline.png** is the terrain before the interactive village layers. The animated layers and their coordinates live in **extension/shore/**. Run `node scripts/shore-map.mjs` and `node scripts/shore-sprites.mjs` with `@napi-rs/canvas` installed and `cwebp` on your PATH to rebuild them. To refresh only the previews and ZIP, run `node scripts/preview.mjs`, `node scripts/wild-gallery.mjs` and `python3 scripts/package.py`.
+### How a new tab opens quickly
+
+A new tab starts with a picture of your last view, then switches to the live scene as soon as the artwork is ready. The picture appears when the settings and light still match and it covers the window. Otherwise you see a plain background for a moment. The tab takes the picture while the camera is still and keeps it in the extension's local storage. It shows the scenery and Wildlings, never project names.
+
+The land is stored as 12 tiles that decode in parallel. **extension/shore-land.js** lists the tiles and **extension/shore-art.js** loads all the artwork. **extension/first-view.js** shows the picture before the first paint and **extension/shore-snapshot.js** takes it.
+
+**Shoreline.png** is the terrain before the interactive village layers. The animated layers and their coordinates live in **extension/shore/**. Run `node scripts/shore-map.mjs`, `node scripts/shore-sprites.mjs` and `node scripts/mansion.mjs` in order with `@napi-rs/canvas` installed and `cwebp` on your PATH to rebuild them. To refresh only the previews and ZIP, run `node scripts/preview.mjs`, `node scripts/wild-gallery.mjs` and `python3 scripts/package.py`.
 
 ## Previous scene · Rain Garden
 

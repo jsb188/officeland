@@ -17,7 +17,9 @@ files = ["manifest.json", "Shoreline.png", "Install Companion.command", "README.
 # Only include known exports, never local studies or the ZIP itself.
 exports = [
     "OfficeSpace Preview.html", "Wildlings.html", "Rain Garden Preview.html", "Village.jpg",
-    "Village at Night.jpg",
+    "Village at Night.jpg", "Villa Gardens.jpg", "Villa Gardens at Night.jpg",
+    "Fishing Dock.jpg", "Forest Garden.jpg", "Cove Lake.jpg", "Duck Walk.jpg", "West Road.jpg",
+    "Garden Border.jpg",
 ]
 files.extend(Path("preview") / name for name in exports if (preview / name).is_file())
 for folder, patterns in {

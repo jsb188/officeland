@@ -1,3 +1,20 @@
+import {north,gardenJunctions} from './mansion.js'
+
+// Stable harvest IDs for the three new trees. Each borrows the foliage
+// of a different shoreline crown but grows its own independent crop.
+const orchard={
+  201:[1,1268,1688],
+  202:[53,3101,1458],
+  203:[2,3228,531],
+}
+export const gardenOrchard=Object.values(orchard)
+export function fruitCrown(trees,id){
+  if(!orchard[id])return trees[id]
+  const [source,cx,offset]=orchard[id],cy=north+offset
+  const t=trees[source]
+  return {...t,cx,cy,x:cx-t.w/2,y:cy-t.h/2}
+}
+
 // Feet on dry ground, facing a low branch on an animated crown. Each
 // approach runs from an existing path to the picker, staying clear of
 // buildings and ledges. Two beach trees can be reached directly on sand.
@@ -41,6 +58,10 @@ const sites=[
   fruit(86,'apple',3628,1338,'right',[3401,1387]),
   fruit(99,'peach',3408,1516,'right',[3350,1461],[3370,1493]),
   fruit(90,'pear',3672,1472,'left',[3401,1387],[3549,1360],[3699,1393],[3701,1450]),
+  // The apple shades the west lawn and the peach shades the swing.
+  fruit(201,'apple',1336,north+1762,'left',[1400,north+1640],[1380,north+1715]),
+  fruit(202,'peach',3173,north+1538,'left',[gardenJunctions.swing.x,gardenJunctions.swing.y]),
+  fruit(203,'pear',3292,north+594,'left',[gardenJunctions.pear.x,gardenJunctions.pear.y]),
 ]
 
 export const fruitTrees=sites.map(({via,...tree})=>tree)

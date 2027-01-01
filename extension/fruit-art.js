@@ -1,6 +1,6 @@
 // The branch, reaching paw and simulation use one handoff point and clock.
 // Position in world pixels from the feet of a right-facing Wildling.
-export const harvest={x:29,y:-67,pluck:2000,duration:8500}
+export const harvest={x:29,y:-67,catchDrop:23,pluck:2000,duration:8500}
 
 const ink='#193348'
 const fruit={

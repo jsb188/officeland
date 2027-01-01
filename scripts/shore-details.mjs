@@ -4,6 +4,65 @@ import {createRequire} from 'node:module'
 import {W,H,left,top} from './shore-layout.mjs'
 const {createCanvas,loadImage}=createRequire(import.meta.url)('@napi-rs/canvas')
 
+// These paintings were made from the finished shoreline. Register only
+// the changed contours after colour grading, before separating moving leaves.
+export async function villageTerrain(ctx){
+  const painting=name=>loadImage('paintings/Shore-'+name+'.png')
+  function bank(image,x,y,w,h,edge,source=[0,0,image.width,image.height]){
+    const patch=createCanvas(w,h),c=patch.getContext('2d')
+    c.filter='blur(3px)'
+    c.beginPath()
+    for(const p of edge)c.lineTo(...p)
+    c.closePath()
+    c.fill()
+    c.filter='none'
+    c.globalCompositeOperation='source-in'
+    c.imageSmoothingQuality='high'
+    c.drawImage(image,...source,0,0,w,h)
+    ctx.drawImage(patch,x,y)
+  }
+  // Join the east meadow at its original height, then fit the cliff below
+  // the west landing without moving the path, the bridge or the east tree.
+  const meadow=await painting('Bridge-Meadow')
+  bank(meadow,2624,1360,475,400,[
+    [145,196],[184,107],[207,76],[236,81],[245,98],[279,113],[286,113],
+    [315,115],[349,140],[376,168],
+    [395,196],[393,228],[401,249],[390,275],[373,283],[362,301],[310,302],
+    [244,283],[199,289],[155,290],
+  ])
+  bank(meadow,2633,1414,480,344,[
+    [22,183],[72,170],[108,159],[127,140],[126,126],[110,91],[108,64],
+    [140,57],[163,37],[185,39],[202,52],[215,91],[246,99],[261,159],
+    [257,204],[221,232],[152,233],[134,251],[142,276],[188,326],[171,338],
+    [76,337],[71,296],[52,276],[27,269],[6,271],[6,215],
+  ])
+  bank(await painting('Bridge-Shrubs'),1317,1012,400,400,[
+    [177,183],[231,184],[294,197],[319,219],[308,274],[269,306],
+    [235,343],[180,342],[134,311],[139,249],[169,232],
+  ])
+  bank(await painting('Honey-Garden'),1360,690,560,448,[
+    [55,143],[116,107],[193,80],[259,57],[360,78],[406,159],
+    [448,270],[529,323],[536,385],[506,420],[469,439],[404,441],[369,430],[335,360],
+    [294,335],[228,337],[170,315],[94,329],[55,298],[45,224],
+  ])
+  // Clear the cove boulder and its shadow down to the wet sand.
+  bank(await painting('Cove-Sand'),2880,1880,480,400,[
+    [160,201],[196,173],[239,139],[306,127],[320,177],[290,231],
+    [259,265],[225,278],[204,269],[186,239],[162,238],
+  ])
+  // Both swimming patches share one sheet. Keep the shoreline and the
+  // small stones outside the edited areas in their original positions.
+  const bays=await painting('Swimming')
+  const side=bays.width
+  bank(bays,260,1670,400,400,[
+    [70,70],[149,72],[168,147],[220,208],[332,238],[345,320],
+    [265,348],[127,350],[46,289],[39,190],
+  ],[0,0,side,side])
+  bank(bays,1610,1556,400,400,[
+    [139,121],[243,120],[280,191],[265,250],[227,290],[124,252],[104,188],
+  ],[0,side,side,side])
+}
+
 // Register the new trail across the join, retaining the original trees and
 // both ends of the existing roads. Coordinates are local to the pass painting.
 function pass(ctx,image){
@@ -82,6 +141,31 @@ const placements={
     [3245,1465,53,-23],[3213,1543,75,-8],[3667,1856,57,24],[3048,2122,63,35]],
 }
 
+// Save the alpha of the larger ground decorations for the same walking
+// masks as the trees. Leave loose twigs, flowers and pebbles underfoot.
+export async function detailMasks(pack){
+  const sheet=await loadImage('paintings/Shore-Details.png')
+  const marks=[]
+  for(const name of ['bush','fern','shoot','log','root','limb']){
+    const frame=frames[name]
+    const foliage=['bush','fern','shoot'].includes(name)
+    for(const [cx,cy,width,degrees] of placements[name]){
+      const height=Math.round(width*frame[3]/frame[2]*2)/2
+      const angle=degrees*Math.PI/180
+      const a=Math.abs(Math.cos(angle)),b=Math.abs(Math.sin(angle))
+      const w=Math.ceil(a*width+b*height)+2,h=Math.ceil(a*height+b*width)+2
+      const c=createCanvas(w,h).getContext('2d')
+      c.translate(w/2,h/2)
+      c.rotate(angle)
+      c.drawImage(sheet,...frame,-width/2,-height/2,width,height)
+      const mask=c.getImageData(0,0,w,h)
+      const depth=foliage?{cx,cy,rx:width/2,ry:height/2}:{base:cy+h*.3}
+      marks.push({...pack(w,h),x:cx-w/2,y:cy-h/2,w,h,...depth,mask})
+    }
+  }
+  return marks
+}
+
 // The loose pen marks in the source meadows sit over a pale wash. Feather
 // only its perimeter, leaving the fine nib strokes at their native scale.
 function meadow(source){
@@ -135,7 +219,7 @@ function smallMarks(ctx,ground,source,place){
   }
 }
 
-function decorate(ctx,atlas,ground,source){
+export function detailBrush(ctx,atlas,ground){
   // Pre-filter down to the working size before rotating the tiny sprites.
   // The thin navy edge keeps the stone fragments readable at 70% zoom.
   const ink=createCanvas(atlas.width,atlas.height),c=ink.getContext('2d')
@@ -164,7 +248,7 @@ function decorate(ctx,atlas,ground,source){
     ctx.translate(x,y)
     ctx.rotate(degrees*Math.PI/180)
     ctx.globalAlpha=opacity
-    if(ground[4*(y*W+x)+1]<125)ctx.globalAlpha*=.64
+    if(ground&&ground[4*(y*W+x)+1]<125)ctx.globalAlpha*=.64
     if(tall){
       ctx.shadowColor='#0b223980'
       ctx.shadowOffsetX=Math.max(2,width*.034)
@@ -174,6 +258,11 @@ function decorate(ctx,atlas,ground,source){
     ctx.drawImage(sprite,0,0,a+8,b+8,-width/2-2,-height/2-2,width+4,height+4)
     ctx.restore()
   }
+  return place
+}
+
+function decorate(ctx,atlas,ground,source){
+  const place=detailBrush(ctx,atlas,ground)
   smallMarks(ctx,ground,source,place)
   for(const [name,items] of Object.entries(placements)){
     for(const params of items)place(name,...params)

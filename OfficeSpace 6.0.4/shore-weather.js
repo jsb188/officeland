@@ -20,9 +20,10 @@ function forecast(slot){
 
 export function weatherAt(time,{lighting,weather}={}){
   const date=new Date(time)
-  const hour=lighting==='day'?12:lighting==='night'?23:
+  const hour=lighting==='day'||lighting==='twilight' ? 12 : lighting==='night' ? 23 :
     date.getHours()+date.getMinutes()/60+date.getSeconds()/3600
-  const night=1-smooth(5.5,7.5,hour)+smooth(18,20,hour)
+  // The 2½-hour fades reach twilight at 06:30 and 19:00 local time.
+  const night=lighting==='twilight' ? .5 : 1-smooth(5.25,7.75,hour)+smooth(17.75,20.25,hour)
   if(weather==='clear'||weather==='cloudy'||weather==='rain'){
     return {night,clouds:weather==='clear'?0:1,rain:weather==='rain'?1:0,hour}
   }

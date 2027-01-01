@@ -24,6 +24,12 @@ export function treePose({x,y,w,h},time){
 // Stagger the trees' clocks, then pick a different release time and branch
 // each cycle. Even the longest fall ends before the next cycle starts.
 const cycle=32_000
+// Each leaf keeps its two sides as it tumbles, even across tabs.
+const palettes=[
+  {front:'#e7ce62',back:'#9dbd4f',edge:'#335744',vein:'#fff4a4'},
+  {front:'#e68b42',back:'#68a154',edge:'#454c32',vein:'#ffe1a0'},
+  {front:'#e2c28f',back:'#ab6b43',edge:'#584032',vein:'#fff0c7'},
+]
 export function fallingLeaf({x,y,w,h},time){
   const tree=hash(x*73856093+y*19349663)
   const clock=time+tree%cycle
@@ -45,11 +51,12 @@ export function fallingLeaf({x,y,w,h},time){
     y:y+h*(.53+((branch>>>16)&255)/1080)+drop,
     angle:.38+.8*cos(arc)+.26*sin(phase+u*6),
     roll:sin(phase+u*17),
+    palette:palettes[hash(branch)%palettes.length],
     opacity:min(.88,u*9,(1-u)*4),
   }
 }
 
-function drawLeaf(c,{x,y,angle,roll,opacity}){
+function drawLeaf(c,{x,y,angle,roll,palette,opacity}){
   c.save()
   c.translate(x,y)
   c.rotate(angle)
@@ -59,33 +66,39 @@ function drawLeaf(c,{x,y,angle,roll,opacity}){
   c.moveTo(-7,1)
   c.quadraticCurveTo(-3,-7,8,-2)
   c.quadraticCurveTo(1,7,-7,1)
-  c.fillStyle=roll<0?'#9dbd4f':'#e7ce62'
+  c.fillStyle=roll<0?palette.back:palette.front
   c.fill()
-  c.strokeStyle='#335744'
+  c.strokeStyle=palette.edge
   c.lineWidth=1.4
   c.stroke()
   c.beginPath()
   c.moveTo(-9,2)
   c.quadraticCurveTo(-3,0,4,-1)
-  c.strokeStyle='#fff4a4'
+  c.strokeStyle=palette.vein
   c.stroke()
+  c.restore()
+}
+
+// The colour, foreground mask and cast shadow share this exact transform.
+export function drawCrown(c,atlas,tree,time){
+  const {x,y,w,h,sx,sy}=tree
+  const {dx,dy,angle}=treePose(tree,time)
+  const pivotX=w*.5,pivotY=h*.57
+  c.save()
+  c.translate(x+pivotX+dx,y+pivotY+dy)
+  c.rotate(angle)
+  c.drawImage(atlas,sx,sy,w,h,-pivotX,-pivotY,w,h)
   c.restore()
 }
 
 export function drawTrees(c,atlas,trees,time,view){
   const right=view.x+view.width,bottom=view.y+view.height
   for(const tree of trees){
-    const {x,y,w,h,sx,sy}=tree
+    const {x,y,w,h}=tree
     // Include the outermost moving leaves even when the trunk is offscreen.
     const pad=max(w,h)*.036+1
     if(x>right+pad || y>bottom+pad || x+w<view.x-pad || y+h<view.y-pad)continue
-    const {dx,dy,angle}=treePose(tree,time)
-    const pivotX=w*.5,pivotY=h*.57
-    c.save()
-    c.translate(x+pivotX+dx,y+pivotY+dy)
-    c.rotate(angle)
-    c.drawImage(atlas,sx,sy,w,h,-pivotX,-pivotY,w,h)
-    c.restore()
+    drawCrown(c,atlas,tree,time)
   }
   // Paint across adjoining crowns. A visible leaf can belong to a tree
   // outside the buffer, so cull against its actual position.

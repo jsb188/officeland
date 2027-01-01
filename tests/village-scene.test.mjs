@@ -1,7 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {places,placeById} from '../extension/village.js'
-import {createRoofs,houseAt,wading} from '../extension/village-scene.js'
+import {createRoofs,houseAt,wading,terracePose} from '../extension/village-scene.js'
+
+test('the final step turns toward the table and reverses when leaving',()=>{
+  for(const {x,y,dir} of placeById.cafe.outdoor){
+    for(const pose of ['walk','run']){
+      const w={x,y:y+12,pose,away:true}
+      assert.deepEqual(terracePose(w),{...w,dir,away:false,seating:.5})
+      assert.equal(terracePose({...w,y}).seating,1)
+      assert.equal(terracePose({...w,y:y+25}).seating,undefined)
+      assert.equal(terracePose({...w,x:x+45}).seating,undefined)
+    }
+  }
+})
 
 test('the clearing, porch seats and springs remain outdoors',()=>{
   for(const p of places){

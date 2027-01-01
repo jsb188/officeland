@@ -9,12 +9,13 @@ export const residentNames={
   claude:['Ember','Poppy','Prism','Cinnamon','Cedar','Maple','Rose','Peach','Honey','Rowan'],
 }
 export const poseLabels={
-  walk:'Walking',run:'Running',sitCode:'Coding',bellyCode:'Coding on the grass',
-  sitThink:'Thinking',bellyThink:'Thinking on the grass',fish:'Fishing',
+  walk:'Walking',run:'Running',sitCode:'Coding',bellyCode:'Coding on the beach',
+  sitThink:'Thinking',bellyThink:'Thinking on the beach',fish:'Fishing',
   stretch:'Stretching',jacks:'Jumping jacks',sleep:'Napping',curl:'Curled up',
   read:'Reading',dream:'Daydreaming',snack:'Having a snack',lounge:'Lounging',cheer:'Celebrating',
   coffee:'Sipping coffee',chat:'Chatting',tackle:'Sorting tackle',
   dangle:'Dangling feet',soak:'Soaking in the springs',harvest:'Picking and eating fruit',
+  swim:'Swimming',tread:'Treading water',
 }
 
 const {sin,cos,PI,max,min,abs}=Math
@@ -332,6 +333,17 @@ function snores(c,t){
   }
 }
 
+function workChair(c){
+  for(const x of [-38,18]){
+    line(c,ink,12,x,-24,x-2,4)
+    line(c,'#bd8154',6,x,-24,x-2,4)
+  }
+  shape(c,[-50,-20,-56,-79,-42,-85,-20,-78,-15,-19],'#a56540')
+  line(c,'#f2c781',5,-51,-74,-46,-41)
+  oval(c,-10,-18,40,13,'#a56742',ink)
+  oval(c,-10,-24,39,13,'#dbab60',ink)
+  oval(c,-10,-27,32,9,'#92ac6b',ink,0,2)
+}
 function chair(c){
   shape(c,[-69,-89,-28,-90,25,-17,-31,-16],'#c96546')
   for(let i=0;i<2;i++)line(c,paper,8,-57+i*16,-85,-21+i*20,-18)
@@ -406,6 +418,23 @@ function tackle(c,t){
   return [x-9,y-5]
 }
 
+function wake(c,t,away){
+  oval(c,-16,0,77,16,'#14586d66')
+  for(const side of [-1,1]){
+    for(let i=0;i<3;i++){
+      const f=(t*1.1+i/3)%1
+      c.save()
+      c.globalAlpha*=1-f
+      const x=(away?-.38:-1)*(42+90*f),y=(away?57*f:0)+side*(8+19*f)
+      line(c,'#e8fffa',4,x+21,y-side*4,x-5,y+side*4,x-23,y)
+      oval(c,x-32,y+side*2,4,2,'#b8f7e5')
+      c.restore()
+    }
+    const splash=(t*1.1+(side+1)*.25)%1
+    const arc=sin(PI*splash)
+    oval(c,side*(45+25*splash),-3-23*arc,4*arc,6*arc,'#e2fff7')
+  }
+}
 function ripples(c,t){
   oval(c,0,0,66,15,'#18526358')
   for(const phase of [0,.5]){
@@ -494,14 +523,20 @@ export function drawWildling(c,w,x,y,height=wildHeight){
   const age=max(0,elapsed)/1000,t=age+(seed%113)*.179
   const work=pose==='sitCode'||pose==='sitThink'||pose==='bellyCode'||pose==='bellyThink'
   const think=pose==='sitThink'||pose==='bellyThink'
-  const seat=work?smooth(0,.37,age):1
+  const seating=w.seating!==undefined
+  const seat=seating?smooth(0,1,w.seating):work?smooth(0,.37,age):1
   const belly=pose==='bellyCode'||pose==='bellyThink'
   const atDesk=work&&!belly&&w.desk
   const soak=pose==='soak',dangle=pose==='dangle',chat=pose==='chat'
+  const swim=pose==='swim',tread=pose==='tread',wet=swim||tread||soak
+  const depth=swim?smooth(0,1,w.immersion??1):1
+  const stroke=t*tau*(swim?1.1:.6)
   const sip=pose==='coffee'?sin(PI*smooth(.55,2.85,t%5))**2:0
   const talk=chat?sin(PI*smooth(0,2.7,t%4))**2:0
   const nap=pose==='sleep',curl=pose==='curl',chairPose=pose==='lounge'
+  const deckChair=w.seat==='beachChair',sunbed=w.seat==='beachBed'
   const moving=pose==='run'||pose==='walk',run=pose==='run'
+  const striding=moving&&!seating
   const speed=t*(run?16:10)
   const stride=sin(speed),breath=sin(t*2.18)
   const cheer=pose==='cheer'
@@ -511,17 +546,17 @@ export function drawWildling(c,w,x,y,height=wildHeight){
   const spring=cheer?max(0,sin(age*7.4-.75))*max(0,1-age*.31):0
   const open=jack?.5-.5*cos(t*5.7):0
   const reach=stretch?.5-.5*cos(t*1.48):0
-  const lift=picking?107*picking.jump:cheer?60*spring:jack?abs(sin(t*5.7))*17:moving?abs(cos(speed))*(run?12:5):0
+  const lift=picking?107*picking.jump:cheer?60*spring:jack?abs(sin(t*5.7))*17:striding?abs(cos(speed))*(run?12:5):0
   const lean=stretch?sin(t*.74)*reach:0
-  const standing=moving||cheer||stretch||jack||chat||!!picking
+  const standing=striding||cheer||stretch||jack||chat&&!seating||!!picking
   const sitting=standing?0:seat
   // On long shifts the body rolls between poses while the lid stays open.
   const sinceTurn=age-(w.postureStart||0)/1000
   const settle=work&&w.postureStart?smooth(0,.65,sinceTurn):1
   const prone=atDesk?0:seat*(belly?settle:1-settle)
   const lie=curl?1:prone
-  let angle=moving?(run?.2:.07):-.34*lean
-  let neckX=(moving?7:0)-lean*17
+  let angle=striding?(run?.2:.07):-.34*lean
+  let neckX=(striding?7:0)-lean*17
   const standingNeck=headHeight-figureHeight
   let neckY=standingNeck*(1-sitting)-51*sitting+15*prone-lift+breath*1.4
   let tilt=.025*sin(t*2)
@@ -550,6 +585,15 @@ export function drawWildling(c,w,x,y,height=wildHeight){
     neckX=-18;neckY=-63+breath;angle=-.48;tilt=-.19;gaze=-.5
   }else if(pose==='dream'){
     gaze=-1;tilt=-.18+.12*sin(t*1.7)
+  }else if(swim){
+    neckX=9+3*sin(stroke)
+    neckY=standingNeck*(1-depth)+(-24+4*cos(2*stroke))*depth
+    angle=.07+depth*(.61+.09*sin(stroke))
+    tilt=depth*(-.38+.09*cos(stroke))
+    gaze=.4
+  }else if(tread){
+    neckY=-26+5*sin(stroke)
+    tilt=.055*sin(stroke*.5)
   }else if(soak){
     neckY=-14+breath*3;tilt=-.09+.06*sin(t*1.1)
     if(sin(t*.85)>-.75)blink=1
@@ -564,7 +608,7 @@ export function drawWildling(c,w,x,y,height=wildHeight){
     gaze=sin(t*.74)
   }else if(pose==='read'||pose==='snack'||pose==='tackle'){
     tilt=.08+.05*sin(t*2);gaze=1
-  }else if(moving){
+  }else if(striding){
     tilt+=.025*stride
   }else if(cheer){
     tilt=.1*sin(age*11);gaze=-1
@@ -572,6 +616,13 @@ export function drawWildling(c,w,x,y,height=wildHeight){
   c.save()
   c.translate(x,y)
   c.scale((w.dir==='left'?-1:1)*height/figureHeight,height/figureHeight)
+  // The seat supports the hips above the sand. On a sunbed the shoulders
+  // rest against the pillow and the legs follow the diagonal mattress.
+  if(deckChair)c.translate(0,-22*sitting)
+  if(sunbed){
+    c.translate((nap?18:14)*sitting,(nap?-48:-39)*sitting)
+    c.rotate((nap?-.82:-.16)*sitting)
+  }
   c.lineJoin='round'
   c.lineCap='round'
   if(picking&&w.showBranch){
@@ -579,8 +630,12 @@ export function drawWildling(c,w,x,y,height=wildHeight){
     c.scale(units,units)
     drawBranch(c,w.fruit,elapsed)
     c.restore()
+  }else if(picking&&w.fruitId!==undefined&&w.fruitId!==w.tree){
+    // Catch a shaken fruit below the low branch with a shorter hop.
+    c.translate(0,units*harvest.catchDrop*picking.jump)
   }
-  if(chairPose)chair(c)
+  if(work&&w.bringChair)workChair(c)
+  if(chairPose&&!deckChair&&!sunbed)chair(c)
   if(dangle){
     shape(c,[-54,-12,41,-12,49,-1,49,6,-49,6,-49,-2],'#965437')
     shape(c,[-54,-12,41,-12,49,-1,-49,-1],'#d99453',ink,3)
@@ -592,8 +647,9 @@ export function drawWildling(c,w,x,y,height=wildHeight){
     line(c,'#b27242',6,-19,-26,-22,-1)
     oval(c,-2,-26,34,10,'#c17548',ink)
   }
-  if(soak){
-    ripples(c,t)
+  if(wet){
+    if(swim&&depth>.65)wake(c,t,w.away)
+    else ripples(c,t)
     c.save()
     c.beginPath()
     c.moveTo(-90,-250)
@@ -602,7 +658,7 @@ export function drawWildling(c,w,x,y,height=wildHeight){
     c.lineTo(90,-250)
     c.clip()
   }
-  if(nap||curl){
+  if((nap||curl)&&!sunbed){
     const px=nap?0:60
     oval(c,px,-16,72,24,'#ffedc5',ink)
     line(c,'#edbc96',3,px-49,-7,px-21,5,px+39,-6)
@@ -611,13 +667,16 @@ export function drawWildling(c,w,x,y,height=wildHeight){
   const hipX=neckX-32*coatLength*sin(angle),hipY=neckY+34*coatLength*cos(angle)
   for(const side of [-1,1]){
     const xx=hipX+side*11
-    if(moving){
+    if(striding){
       const swing=side*stride
       const rise=max(0,side*cos(speed))*(run?24:14)
       // Keep the planted foot still on the ground in the stance phase.
       const fx=xx+swing*(run?25:15)-rise*.6,fy=-6-rise-lift*(run ? .5 : 0)
       leg(c,dark,xx,hipY,xx+8+swing*18,hipY+15-rise,fx,fy)
-    }else if(soak){
+    }else if(depth<1){
+      const foot=-6+depth*52-max(0,side*cos(speed))*13
+      leg(c,dark,xx,hipY,xx+8+side*stride*16,hipY+15,xx+side*stride*14,foot)
+    }else if(wet){
       continue
     }else if(dangle){
       const swing=side*sin(3.2*t)
@@ -630,6 +689,9 @@ export function drawWildling(c,w,x,y,height=wildHeight){
     }else if(standing){
       const fx=side*(19+28*open+12*reach+16*spring)
       leg(c,dark,xx,hipY,xx+side*7,hipY+10,fx,-6-lift)
+    }else if(sunbed&&!moving){
+      // The blanket covers both feet during a nap.
+      if(!nap)leg(c,dark,xx,hipY,xx+13,7,39+side*10,18-side*8)
     }else if(lie>0){
       const kick=curl?0:9*sin(t*3.7+side)
       const dx=hipX-39*lie+side*9
@@ -645,14 +707,14 @@ export function drawWildling(c,w,x,y,height=wildHeight){
   const left=(fx,fy,bend=1)=>arm(c,dark,neckX-16,neckY+14,fx,fy,bend,bear)
   const right=(fx,fy,bend=1)=>arm(c,dark,neckX+17-16*lie,neckY+12-6*lie,fx,fy,bend,bear)
   if(moving){
-    const swing=stride*(run?16:11)
+    const swing=striding?stride*(run?16:11):0
     left(-34-swing,neckY+32-swing)
     right(48-swing,neckY+32+swing,-1)
   }
   c.save()
   c.translate(neckX+(curl?1:prone*12),neckY+prone*4)
   c.rotate(tilt+angle*(lie?0:.7))
-  drawHead(c,team,index,{blink,gaze,away:moving&&w.away})
+  drawHead(c,team,index,{blink,gaze,away:(moving||swim)&&w.away})
   c.restore()
   if(standing&&!moving&&!chat&&!picking){
     const raised=cheer?smooth(0,.28,age)*(1-smooth(1.72,2.4,age)):jack?open:reach
@@ -665,7 +727,7 @@ export function drawWildling(c,w,x,y,height=wildHeight){
   }
   if(work){
     const press=sin(t*18),typing=think?0:7*smooth(.7,.95,age)
-    const rise=atDesk?26:0
+    const rise=atDesk?26:deckChair?10:0
     if(atDesk)desk(c)
     c.save()
     c.translate(18+prone*10,-rise)
@@ -688,9 +750,20 @@ export function drawWildling(c,w,x,y,height=wildHeight){
         line(c,paper,3,x,y,x+13*talk,y+i*7*talk)
       }
     }
-  }else if(soak){
-    left(-48,-4+breath*2,-1)
-    right(48,-4-breath*2)
+  }else if(wet){
+    if(swim){
+      // Alternate the forward reach and underwater pull on each side.
+      const hand=(neckY+32)*(1-depth)-6*depth
+      left(-34+depth*(20-35*cos(stroke)),hand-19*sin(stroke)*depth,-1)
+      right(48+depth*(-13+33*cos(stroke)),hand+19*sin(stroke)*depth)
+    }else if(tread){
+      const sweep=46+11*sin(stroke*2)
+      left(-sweep,-6+4*cos(stroke*2),-1)
+      right(sweep,-6+4*cos(stroke*2))
+    }else{
+      left(-48,-4+breath*2,-1)
+      right(48,-4-breath*2)
+    }
     c.restore()
     line(c,'#dffff3',4,-58,-1+breath,0,10,57,-1-breath)
     line(c,'#dffff3',2,-29,11,-17,14,3,13)
@@ -721,7 +794,13 @@ export function drawWildling(c,w,x,y,height=wildHeight){
     left(-34,-9)
     right(...snack(c,t))
   }else if(nap){
+    if(sunbed){
+      c.save()
+      c.translate(0,24)
+      c.scale(.86,1.5)
+    }
     blanket(c,t,team==='codex'?'#38899c':'#ed7750')
+    if(sunbed)c.restore()
     snores(c,t)
   }else if(curl){
     left(-5,-12)
@@ -754,15 +833,46 @@ function groundShadow(c,x,y,wide,dir){
   c.restore()
 }
 
-// Cache a small supersampled transparent sprite for each visible resident.
-// The same frame can receive both the light pass and a little fill at night.
+// The ground shadow follows the pose but always falls away from the light.
+// Flatten the silhouette about the feet without flipping it with the walk.
+function castShadow(c,image,x,y,size,foot,{lean,reach,strength}){
+  c.save()
+  c.translate(x,y)
+  c.transform(1,0,-lean*reach,-reach,0,0)
+  c.drawImage(image,-size/2,-foot,size,size)
+  c.setTransform(1,0,0,1,0,0)
+  c.globalCompositeOperation='source-in'
+  c.fillStyle='rgba(25,57,73,'+strength*.76+')'
+  c.fillRect(0,0,size,size)
+  c.restore()
+  oval(c,x,y,15,4,'#142f4560',null,.08)
+}
+
+function maskSprite(c,{shade,cover,strength},size){
+  c.save()
+  if(shade){
+    c.globalCompositeOperation='source-atop'
+    c.globalAlpha=strength
+    c.drawImage(shade,0,0,size,size)
+    c.globalAlpha=1
+  }
+  if(cover){
+    c.globalCompositeOperation='destination-out'
+    c.drawImage(cover,0,0,size,size)
+  }
+  c.restore()
+}
+
+// Cache the unlit animation separately. Two walks can share a frame but
+// have different shade and cover, even between animation ticks.
 export function createCast(){
   const tiles=new Map()
+  let ground
   // Leave room above the head for confetti and below the feet for the float.
   const size=Math.ceil(wildHeight*3)
   const anchor=size/2
   const supersample=2
-  return function drawCast(c,people,view,sky,selected){
+  return function drawCast(c,people,view,sky,selected,depth){
     const visible=[]
     for(const person of people){
       const {x,y,pose,dir,index,team,elapsed,away}=person
@@ -778,29 +888,54 @@ export function createCast(){
         tile={ctx,canvas}
         tiles.set(key,tile)
       }
-      const rate=pose==='run'||pose==='walk'||pose==='cheer'||pose==='harvest'?30:15
+      const rate=pose==='run'||pose==='walk'||pose==='swim'||pose==='cheer'||pose==='harvest'?30:15
       const frame=Math.floor(elapsed*rate/1000)
-      if(frame!==tile.frame||pose!==tile.pose||dir!==tile.dir||away!==tile.away||
-        person.desk!==tile.desk||person.fruit!==tile.fruit){
+      if(frame!==tile.frame||pose!==tile.pose||dir!==tile.dir||away!==tile.away||person.immersion!==tile.immersion||
+        person.seating!==tile.seating||person.seat!==tile.seat||person.desk!==tile.desk||person.bringChair!==tile.bringChair||
+        person.fruit!==tile.fruit||person.fruitId!==tile.fruitId){
         tile.ctx.clearRect(0,0,size,size)
         drawWildling(tile.ctx,{...person,elapsed:frame*1000/rate},anchor,foot)
-        Object.assign(tile,{frame,pose,dir,away,desk:person.desk,fruit:person.fruit})
+        tile.immersion=person.immersion
+        Object.assign(tile,{frame,pose,dir,away,seating:person.seating,seat:person.seat,desk:person.desk,bringChair:person.bringChair,fruit:person.fruit,fruitId:person.fruitId})
       }
       const wide=pose==='curl'||pose.startsWith('belly')||pose==='sleep'
       const dx=dir==='left'?-1:1
+      const left=x-anchor,top=y-foot
+      const effects=depth?.(person,left,top,size)
+      if(depth){
+        ground??=new OffscreenCanvas(size,size).getContext('2d')
+        ground.setTransform(1,0,0,1,-left,-top)
+        ground.clearRect(left,top,size,size)
+      }
+      const floor=depth?ground:c
+      if(pose!=='soak'&&pose!=='dangle'&&pose!=='swim'&&pose!=='tread'){
+        if(depth)castShadow(floor,tile.canvas,x,y,size,foot,effects)
+        else groundShadow(floor,x,y,wide,dx)
+      }
       if(person===selected){
-        oval(c,x,y,wildHeight*.75,wildHeight*.3,'#fff4b352','#111a38a0',0,4)
-        c.strokeStyle='#fff5ce'
-        c.lineWidth=2
-        c.stroke()
+        oval(floor,x,y,wildHeight*.75,wildHeight*.3,'#fff4b352','#111a38a0',0,4)
+        floor.strokeStyle='#fff5ce'
+        floor.lineWidth=2
+        floor.stroke()
       }
-      if(pose!=='soak'&&pose!=='dangle')groundShadow(c,x,y,wide,dx)
       if(person.desk&&(pose==='sitCode'||pose==='sitThink')){
-        oval(c,x+dx*18,y+4,23,6,'#17344c44')
+        oval(floor,x+dx*18,y+4,23,6,'#17344c44')
       }
-      // The northern tree hides the guest entrance, including at night.
-      const hidden=y<1190&&x>1910&&x<2070
-      visible.push({tile,x:x-anchor,y:y-foot,hidden})
+      if(depth){
+        ground.setTransform(1,0,0,1,0,0)
+        if(effects.cover)maskSprite(ground,{cover:effects.cover},size)
+        c.drawImage(ground.canvas,left,top,size,size)
+      }
+      let image=tile.canvas
+      if(effects?.cover||effects?.shade){
+        tile.scene??=new OffscreenCanvas(image.width,image.height).getContext('2d')
+        const scene=tile.scene
+        scene.clearRect(0,0,image.width,image.height)
+        scene.drawImage(image,0,0)
+        maskSprite(scene,effects,image.width)
+        image=scene.canvas
+      }
+      visible.push({image,x:left,y:top})
     }
     if(tiles.size>people.length){
       const keep=new Set(people.map(w=>w.team+w.index))
@@ -809,7 +944,7 @@ export function createCast(){
     function paint(alpha){
       c.save()
       c.globalAlpha=alpha
-      for(const {tile,x,y,hidden} of visible)if(!hidden||alpha===1)c.drawImage(tile.canvas,x,y,size,size)
+      for(const {image,x,y} of visible)c.drawImage(image,x,y,size,size)
       c.restore()
     }
     paint(1)
